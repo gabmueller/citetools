@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>citeditor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%232f6fdb'/%3E%3Ctext x='8' y='12' font-size='10' text-anchor='middle' fill='white' font-family='monospace'%3E%5C%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/vendor/codemirror.min.css">
+<link rel="stylesheet" href="/static/vendor/addon/dialog/dialog.min.css">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <span class="brand">citeditor</span>
+  <select id="file" title="Chapter"></select>
+  <button id="save" class="btn primary" title="Save (Ctrl/Cmd+S)">Save</button>
+  <span id="dirty" class="dirty" title="Unsaved changes" hidden>unsaved</span>
+  <span class="sep"></span>
+  <div class="navgroup">
+    <button id="prevSent" class="btn" title="Previous sentence (p, Shift+Alt+↑)">↑ Prev</button>
+    <button id="nextSent" class="btn" title="Next sentence (n, Shift+Alt+↓)">Next ↓</button>
+    <button id="nextOpen" class="btn" title="Next sentence with open suggestions (o)">Next open ⤓</button>
+  </div>
+  <span class="spacer"></span>
+  <span id="live" class="live" title="Background retrieval for new or changed sentences"><i></i><span>live</span></span>
+  <button id="reimport" class="btn icon" title="Re-import suggestions (refengine outputs and idea files)">↻</button>
+  <button id="helpBtn" class="btn icon" title="Keyboard shortcuts (?)">?</button>
+</header>
+<div id="overview" class="overview" aria-label="Chapter overview"></div>
+<div id="banner" class="banner" hidden></div>
+<main id="main">
+  <section id="editorPane"><textarea id="editor"></textarea></section>
+  <div id="divider" title="Drag to resize"></div>
+  <aside id="panel" tabindex="-1">
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="sentence">Sentence</button>
+      <button class="tab-btn" data-tab="search">Search</button>
+      <button class="tab-btn" data-tab="comments">Comments <span id="nComments" class="count"></span></button>
+      <button class="tab-btn" data-tab="feedback" title="Supervisor feedback, all reviewers and chapters">Feedback <span id="nFeedback" class="count"></span></button>
+      <button class="tab-btn" data-tab="orphans">Orphaned <span id="nOrphans" class="count"></span></button>
+    </nav>
+    <div id="chapFb" class="chapfb" hidden></div>
+    <div id="tab-sentence" class="tab"></div>
+    <div id="tab-search" class="tab" hidden>
+      <form id="searchForm" class="searchbar">
+        <input id="q" type="search" placeholder="Search: key (Ferrandi1991), author + year (Ferrandi Okonkwo 1991) or text…" autocomplete="off">
+        <button class="btn primary">Search</button>
+      </form>
+      <div id="searchInfo" class="muted small"></div>
+      <div id="searchResults"></div>
+    </div>
+    <div id="tab-comments" class="tab" hidden></div>
+    <div id="tab-feedback" class="tab" hidden></div>
+    <div id="tab-orphans" class="tab" hidden></div>
+  </aside>
+</main>
+<div id="toast" class="toast" hidden></div>
+<div id="lightbox" class="lightbox" hidden title="Click to close"><figure><img alt="annotated PDF crop"><figcaption class="lb-cap"></figcaption></figure></div>
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<div id="help" class="help" hidden>
+  <div class="help-box">
+    <h3>Keyboard</h3>
+    <table>
+      <tr><th colspan="2">Anywhere</th></tr>
+      <tr><td><kbd>Ctrl/⌘ S</kbd></td><td>save the chapter</td></tr>
+      <tr><th colspan="2">Editor focused</th></tr>
+      <tr><td><kbd>Alt ↓</kbd> / <kbd>Alt ↑</kbd></td><td>next / previous card</td></tr>
+      <tr><td><kbd>Shift Alt ↓</kbd> / <kbd>↑</kbd></td><td>next / previous sentence</td></tr>
+      <tr><td><kbd>Alt Enter</kbd></td><td>cite focused card at end of sentence</td></tr>
+      <tr><td><kbd>Shift Alt Enter</kbd></td><td>cite selected cards (or the focused card) at the cursor</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>leave editor (panel keys become active)</td></tr>
+      <tr><th colspan="2">Panel (editor not focused)</th></tr>
+      <tr><td><kbd>j</kbd> / <kbd>k</kbd></td><td>next / previous card</td></tr>
+      <tr><td><kbd>n</kbd> / <kbd>p</kbd></td><td>next / previous sentence</td></tr>
+      <tr><td><kbd>o</kbd></td><td>next sentence with open suggestions</td></tr>
+      <tr><td><kbd>f</kbd></td><td>next sentence with open supervisor feedback</td></tr>
+      <tr><td><kbd>e</kbd> or <kbd>Enter</kbd></td><td>cite at end</td></tr>
+      <tr><td><kbd>a</kbd></td><td>cite after span</td></tr>
+      <tr><td><kbd>u</kbd></td><td>cite at editor cursor</td></tr>
+      <tr><td><kbd>s</kbd> / <kbd>r</kbd></td><td>skip / reject</td></tr>
+      <tr><td><kbd>x</kbd> then <kbd>g</kbd></td><td>select cards, cite selected together</td></tr>
+      <tr><td><kbd>x</kbd> then <kbd>G</kbd></td><td>cite selected together at the editor cursor</td></tr>
+      <tr><td><kbd>m</kbd> / <kbd>c</kbd></td><td>note / comment on focused card</td></tr>
+      <tr><td><kbd>h</kbd></td><td>show/hide skipped and rejected</td></tr>
+      <tr><td><kbd>/</kbd></td><td>search the pool</td></tr>
+      <tr><td><kbd>i</kbd></td><td>back to the editor</td></tr>
+    </table>
+    <p class="muted small">Cites change the editor buffer only; nothing is written until you save.</p>
+    <button class="btn" id="helpClose">Close</button>
+  </div>
+</div>
+<script src="/static/vendor/codemirror.min.js"></script>
+<script src="/static/vendor/mode/stex/stex.min.js"></script>
+<script src="/static/vendor/addon/dialog/dialog.min.js"></script>
+<script src="/static/vendor/addon/search/searchcursor.min.js"></script>
+<script src="/static/vendor/addon/search/search.min.js"></script>
+<script src="/static/vendor/addon/search/jump-to-line.min.js"></script>
+<script src="/static/vendor/addon/edit/matchbrackets.min.js"></script>
+<script src="/static/app.js"></script>
+<script src="/static/feedback.js"></script>
+</body>
+</html>
