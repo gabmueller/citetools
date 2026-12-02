@@ -382,3 +382,5 @@ textarea.fb-resp { margin-top: 2px; min-height: 44px; }
 .pb-status { font-size: 12px; color: var(--muted); margin: 3px 0; }
 .pb-item pre { max-height: 10em; overflow: auto; font-size: 11.5px; margin: 4px 0 0; }
 .pb-cite { display: flex; flex-direction: column; gap: 2px; margin: 8px 0; font-size: 13px; }
+
+.autosave { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--muted); cursor: pointer; }

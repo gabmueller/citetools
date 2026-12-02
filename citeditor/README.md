@@ -34,7 +34,9 @@ only, never changes existing entries) and on "Append to thesis references.bib" (
    for good: split again (or undo) and each set goes back to its own sentence; undo after a reword restores the
    original anchor. Sentences that disappeared show up under **Orphaned**, where you can attach them to the
    current sentence. Plain `- ` bullet lines (draft notes) are units of their own, like `\item`s. New sentences (≥ 6 words, no suggestions) get live suggestions from the pool after a few seconds. Live cards you never touched are dropped again when their sentence is not in the saved file (typed and then undone or discarded), so they do not pile up under Orphaned. "In bib" covers every bib file `main.tex` loads (e.g. `references.bib` and an own-papers bib).
-4. Save. The previous version goes to `data/backups/`. **Missing bib entries are added on save:** every key cited
+4. Save — **automatically** about 1.5 s after you stop typing (switch **Auto-save** in the top bar; Ctrl/⌘+S
+   still saves at once). The previous version goes to `data/backups/` (at most one backup per file every 5 min,
+   `CITEDITOR_BACKUP_EVERY` seconds); a file changed on disk meanwhile pauses auto-save until you reload or overwrite. **Missing bib entries are added on save:** every key cited
    in the saved file that no bib file of `main.tex` has gets appended to `references.bib` (backup in `data/backups/`),
    from, in this order, `data/additions.bib`, the refengine publisher entries, the publisher record via doi.org, or the
    pool record. A key of your own that the pool uses under another name (`\cite{dAubrac2024}` for the pool's

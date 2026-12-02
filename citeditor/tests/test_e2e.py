@@ -772,3 +772,57 @@ def test_e2e_paste_bibtex(server):
         assert not page.locator("#dlg[open]").count()
         assert not errors, errors
         browser.close()
+
+
+def test_e2e_autosave(server):
+    """Edits are saved ~1.5 s after typing stops (one backup per 5 min), the switch turns it off, and a file changed on
+    disk pauses auto-save instead of overwriting it."""
+    tex = server["tex"] / "05_conclusion.tex"
+    with pw.sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 1440, "height": 900})
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(server["url"])
+        page.wait_for_function("window.cm && document.querySelector('#file option')")
+        page.select_option("#file", "05_conclusion.tex")
+        page.wait_for_function("cm.getValue().length > 100")
+        assert page.is_checked("#autosave")
+        orig = tex.read_text()
+
+        def type_at_end(s):
+            page.evaluate("(s) => { cm.focus(); const n = cm.lastLine(); cm.replaceRange(s, {line: n, ch: cm.getLine(n).length}); }", s)
+
+        # 1) typing -> saved without pressing Save
+        type_at_end("\nAuto-saved sentence one.")
+        page.wait_for_function("document.querySelector('#dirty').hidden", timeout=8000)
+        assert tex.read_text().rstrip().endswith("Auto-saved sentence one.")
+        type_at_end("\nAuto-saved sentence two.")
+        page.wait_for_function("document.querySelector('#dirty').hidden", timeout=8000)
+        page.wait_for_timeout(300)
+        assert "Auto-saved sentence two." in tex.read_text()
+        backups = list((server["db"].parent / "backups").glob("05_conclusion.*.tex"))
+        assert len(backups) == 1 and backups[0].read_text() == orig     # one backup: the version before the first save
+
+        # 2) switch off -> not saved; on again -> saved
+        page.uncheck("#autosave")
+        type_at_end("\nNot auto-saved.")
+        page.wait_for_timeout(2500)
+        assert "Not auto-saved." not in tex.read_text()
+        assert page.inner_text("#dirty") == "unsaved" and not page.is_hidden("#dirty")
+        page.check("#autosave")
+        page.wait_for_function("document.querySelector('#dirty').hidden", timeout=8000)
+        assert "Not auto-saved." in tex.read_text()
+
+        # 3) changed on disk -> auto-save pauses, nothing is overwritten
+        external = tex.read_text() + "\n% edited in another editor\n"
+        tex.write_text(external)
+        type_at_end("\nTyped after the external edit.")
+        page.wait_for_selector("#banner:not([hidden])", timeout=8000)
+        assert "auto-save is paused" in page.inner_text("#banner")
+        assert "not saved" in page.inner_text("#dirty")
+        type_at_end(" More typing.")
+        page.wait_for_timeout(2500)
+        assert tex.read_text() == external
+        assert not errors, errors
+        browser.close()

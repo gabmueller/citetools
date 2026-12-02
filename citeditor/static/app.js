@@ -88,6 +88,7 @@ cm.on("gutterClick", (_cm, line, gutter) => {
 function updateDirty() {
   const dirty = !cm.isClean(S.cleanGen);
   $("#dirty").hidden = !dirty;
+  $("#dirty").textContent = S.saveConflict ? "not saved: file changed on disk" : S.autosave ? "saving…" : "unsaved";
   document.title = (dirty ? "• " : "") + (S.file || "citeditor") + " — citeditor";
   return dirty;
 }
@@ -135,6 +136,7 @@ async function loadFiles() {
 }
 
 async function openFile(name, keepCursor) {
+  if (S.file && isDirty() && name !== S.file && S.autosave && !S.saveConflict) await save(false, true);   // flush
   if (S.file && isDirty() && name !== S.file && !confirm(`Discard unsaved changes in ${S.file}?`)) { $("#file").value = S.file; return; }
   const r = await api("/api/file?name=" + encodeURIComponent(name));
   const prevFile = S.file;
@@ -949,9 +951,10 @@ document.addEventListener("keydown", async (ev) => {
 
 /* ------------------------------------------------------------------ save + disk sync */
 let saving = null;   // single flight: a second save while one runs waits for it and then saves the newest buffer
-async function save(force) {
+async function save(force, auto) {
   if (saving) { const p = saving; await p.catch(() => {}); if (saving === p) saving = null; if (saving) return saving; }
-  saving = doSave(force);
+  if (auto && !isDirty()) return;
+  saving = doSave(force, auto);
   try { return await saving; } finally { saving = null; }
 }
 function bibSummary(b) {
@@ -967,23 +970,35 @@ function bibSummary(b) {
   return s;
 }
 
-async function doSave(force) {
+async function doSave(force, auto) {
   if (!S.file) return;
   const text = cm.getValue();
   const gen = cm.changeGeneration();
   try {
     const r = await api("/api/save", { name: S.file, text, base_hash: S.baseHash, force: !!force });
-    S.baseHash = r.hash; S.cleanGen = gen; updateDirty(); hideBanner();
-    toast(r.unchanged ? "No changes" : "Saved " + S.file + bibSummary(r.bib),
-      !!(r.bib && ((r.bib.missing || []).length || Object.keys(r.bib.same_as || {}).length)));
+    S.baseHash = r.hash; S.cleanGen = gen; S.saveConflict = false; updateDirty(); hideBanner();
+    const bad = !!(r.bib && ((r.bib.missing || []).length || Object.keys(r.bib.same_as || {}).length));
+    if (!auto) toast(r.unchanged ? "No changes" : "Saved " + S.file + bibSummary(r.bib), bad);
+    else {
+      // auto-save: quiet, except when the bib changed or a new problem appeared (not on every save)
+      const note = JSON.stringify([r.bib && r.bib.missing, r.bib && r.bib.same_as, r.bib && r.bib.error]);
+      if ((r.bib && (r.bib.added || []).length) || (bad && note !== S.lastBibNote))
+        toast("Auto-saved " + S.file + bibSummary(r.bib), bad);
+      S.lastBibNote = note;
+      $("#save").title = `Save (Ctrl/Cmd+S) · auto-saved ${new Date().toLocaleTimeString()}`;
+    }
     if (r.bib && (r.bib.added || []).length) await fetchData();   // in-bib badges
     await refreshAll();
   } catch (e) {
     if (e.status === 409) {
-      showBanner(`<b>${esc(S.file)} changed on disk</b> since it was loaded. Saving now would overwrite those changes.`,
-        [["Reload from disk (discard mine)", () => openFile(S.file, true).then(() => toast("Reloaded"))],
-          ["Overwrite with my version", () => save(true)], ["Cancel", hideBanner]], true);
-    } else toast("Save failed: " + e.message, true);
+      S.saveConflict = true; updateDirty();   // auto-save pauses until this is resolved
+      showBanner(`<b>${esc(S.file)} changed on disk</b> since it was loaded. Saving now would overwrite those changes${S.autosave ? " (auto-save is paused)" : ""}.`,
+        [["Reload from disk (discard mine)", () => { S.saveConflict = false; return openFile(S.file, true).then(() => toast("Reloaded")); }],
+          ["Overwrite with my version", () => { S.saveConflict = false; return save(true); }], ["Cancel", hideBanner]], true);
+    } else {
+      toast((auto ? "Auto-save failed: " : "Save failed: ") + e.message, true);
+      if (auto) scheduleAutosave(10000);   // retry later (server restarting, network)
+    }
   }
 }
 
@@ -1218,6 +1233,26 @@ $("#tab-orphans").addEventListener("click", async (ev) => {
 /* ------------------------------------------------------------------ misc UI */
 $("#file").onchange = (e) => openFile(e.target.value);
 $("#save").onclick = () => save();
+
+/* auto-save: ~1.5 s after the last change; paused while the file changed on disk (conflict banner) */
+const AUTOSAVE_LS = "citeditor.autosave";
+try { S.autosave = localStorage.getItem(AUTOSAVE_LS) !== "0"; } catch (e) { S.autosave = true; }
+$("#autosave").checked = S.autosave;
+$("#autosave").onchange = () => {
+  S.autosave = $("#autosave").checked;
+  try { localStorage.setItem(AUTOSAVE_LS, S.autosave ? "1" : "0"); } catch (e) { /* private mode */ }
+  updateDirty();
+  if (S.autosave) scheduleAutosave(200);
+};
+function scheduleAutosave(ms) {
+  clearTimeout(S.asTimer);
+  if (!S.autosave) return;
+  S.asTimer = setTimeout(() => { if (S.autosave && !S.saveConflict && isDirty()) save(false, true); }, ms || 1500);
+}
+cm.on("changes", () => scheduleAutosave());
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && S.autosave && !S.saveConflict && isDirty()) save(false, true);   // leaving the tab: flush
+});
 $("#prevSent").onclick = () => moveSentence(-1);
 $("#nextSent").onclick = () => moveSentence(1);
 $("#nextOpen").onclick = () => nextOpen();

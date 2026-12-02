@@ -7,6 +7,7 @@ import re
 import shutil
 import tempfile
 import threading
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -28,6 +29,7 @@ from .store import DATA, REF_DATA, ROOT, TZ, Store
 
 STATIC = ROOT / "static"
 PDF_DIR = REF_DATA / "pdf"
+BACKUP_EVERY = float(os.environ.get("CITEDITOR_BACKUP_EVERY", "300"))   # seconds between tex backups of one file
 KEY_RE = re.compile(r"^[A-Za-z0-9_.:+\-]{1,80}$")
 
 
@@ -494,9 +496,13 @@ def create_app(tex_root: Path, bib_path: Path, db: Path | None = None, live: boo
                 return JSONResponse(status_code=409, content={"error": "changed on disk", "disk_hash": sha(disk),
                                                               "disk_text": disk})
             A.backups.mkdir(parents=True, exist_ok=True)
-            stamp = datetime.now(TZ).strftime("%Y%m%d-%H%M%S-%f")[:-3]
-            backup = A.backups / f"{p.stem}.{stamp}.tex"
-            shutil.copy2(p, backup)
+            # with auto-save, keep at most one backup per file every BACKUP_EVERY seconds (the newest older version)
+            prev = sorted(A.backups.glob(f"{p.stem}.*.tex"), key=lambda f: f.stat().st_mtime)
+            backup = None
+            if not prev or time.time() - prev[-1].stat().st_mtime >= BACKUP_EVERY or body.get("backup"):
+                stamp = datetime.now(TZ).strftime("%Y%m%d-%H%M%S-%f")[:-3]
+                backup = A.backups / f"{p.stem}.{stamp}.tex"
+                shutil.copy(p, backup)          # not copy2: the backup's mtime is the time it was taken
             fd, tmpname = tempfile.mkstemp(prefix=f".{p.name}.", suffix=".citeditor.tmp", dir=p.parent)
             try:
                 with os.fdopen(fd, "w") as f:
@@ -510,7 +516,7 @@ def create_app(tex_root: Path, bib_path: Path, db: Path | None = None, live: boo
                 raise
         units, m = A.compute(name, text, on_disk=True)
         A.persist_cited(name, m["suggestions"])
-        return {"ok": True, "hash": sha(text), "backup": str(backup), "bib": A.add_missing_bib(text)}
+        return {"ok": True, "hash": sha(text), "backup": str(backup) if backup else None, "bib": A.add_missing_bib(text)}
 
     @api.get("/api/search")
     def search(q: str = Query(..., min_length=2), k: int = 12):
