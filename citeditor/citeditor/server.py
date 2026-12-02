@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -94,6 +95,63 @@ class App:
         if res["added"]:
             self.log("bib: appended " + ", ".join(a["key"] for a in res["added"]))
         return res
+
+    def key_info(self, keys: list[str]) -> dict:
+        """Read-only facts about cited keys (VS Code hover + diagnostics): paper metadata (pool or bib), whether a thesis
+        bib file has the key, and for keys no bib has: close keys (edit distance; bib keys first, then pool keys),
+        the pool paper resolve_key() matches (resolve; same_as when that paper is already in the bib under its own
+        key) and whether add_missing_bib could write an entry offline (addable). Nothing is written."""
+        from rapidfuzz.distance import Levenshtein
+        from rapidfuzz import process
+        from .bib import _bib_lookup
+
+        have, entries = self.bib._load()
+        recs = self.meta._records()
+        staged = self.bib.staged_keys()
+        all_keys = sorted(set(recs) | have)
+
+        def fb(k):
+            r = self.store.q("SELECT * FROM suggestions WHERE key=? ORDER BY placeholder, id LIMIT 1", (k,))
+            return dict(r[0]) if r else None
+
+        out = {}
+        for k in keys[:500]:
+            if k in out:
+                continue
+            if not KEY_RE.match(k or ""):
+                out[k] = {"key": k, "valid": False, "in_bib": False}
+                continue
+            r = recs.get(k) or {}
+            try:
+                authors = json.loads(r["authors"]) if str(r.get("authors") or "").startswith("[") else \
+                    ([r["authors"]] if r.get("authors") else [])
+            except ValueError:
+                authors = [r["authors"]]
+            info = {"key": k, "valid": True, "in_bib": k in have, "bib_file": entries[k][1][7:] if k in have else None,
+                    "staged": k in staged, "in_pool": self.bib.paper(k) is not None, "known": bool(r),
+                    "title": r.get("title"), "authors": authors, "year": r.get("year"), "venue": r.get("venue"),
+                    "doi": r.get("doi"), "arxiv": r.get("arxiv"), "has_pdf": (PDF_DIR / f"{k}.pdf").exists(),
+                    "close": [], "resolve": None, "same_as": None, "addable": False, "add_origin": None}
+            if k not in have:
+                maxd = 1 if len(k) <= 5 else 2 if len(k) <= 10 else 3
+                lk = k.lower()
+                close = []
+                for cand, d, _i in process.extract(k, all_keys, scorer=Levenshtein.distance, score_cutoff=maxd,
+                                                   limit=12):
+                    if cand != k:
+                        close.append((0 if cand.lower() == lk else d, cand not in have, cand))
+                close.sort()
+                info["close"] = [{"key": c, "in_bib": c in have, "dist": d} for d, _nb, c in close[:5]]
+                k2 = self.resolve_key(k)
+                if k2 and k2 != k:
+                    info["same_as" if k2 in have else "resolve"] = k2
+                e, origin = _bib_lookup(self.bib, k, fb(k), False)
+                if not e and k2 and k2 != k and k2 not in have:
+                    e, origin = _bib_lookup(self.bib, k2, fb(k2), False)
+                    origin = f"matched pool paper {k2}; {origin}" if e else ""
+                info["addable"], info["add_origin"] = bool(e), (origin or None) if e else None
+            out[k] = info
+        return out
 
     def files(self) -> list[dict]:
         ch = {v: k for k, v in chapters().items()}
@@ -518,6 +576,36 @@ def create_app(tex_root: Path, bib_path: Path, db: Path | None = None, live: boo
         A.persist_cited(name, m["suggestions"])
         return {"ok": True, "hash": sha(text), "backup": str(backup) if backup else None, "bib": A.add_missing_bib(text)}
 
+    @api.post("/api/bib/sync")
+    def bib_sync(body: dict = Body(...)):
+        """The bib step of /api/save for an editor that saves the .tex itself (VS Code extension): persist cited
+        statuses and append missing bib entries for `text`. Never writes the .tex file."""
+        name, text = req(body, "name"), req(body, "text")
+        p = A.path(name)
+        try:
+            on_disk = p.read_text() == text
+        except OSError:
+            on_disk = False
+        units, m = A.compute(name, text, on_disk=on_disk)
+        A.persist_cited(name, m["suggestions"])
+        b = A.add_missing_bib(text)
+        if b.get("added"):
+            A.store.bump()
+        return {"ok": True, "hash": sha(text), "on_disk": on_disk, "bib": b}
+
+    @api.post("/api/bib/add-missing")
+    def bib_add_missing(body: dict = Body(...)):
+        """Append bib entries for the keys cited in `text` that no thesis bib file has (App.add_missing_bib) — without
+        touching suggestion statuses or anchors (unlike /api/bib/sync, `text` may be a fragment such as
+        '\\cite{Key}'; the VS Code "Add bib entry" quick fix). Never writes a .tex file."""
+        text = req(body, "text")
+        if not isinstance(text, str):
+            raise HTTPException(400, "text must be a string")
+        b = A.add_missing_bib(text)
+        if b.get("added"):
+            A.store.bump()
+        return b
+
     @api.get("/api/search")
     def search(q: str = Query(..., min_length=2), k: int = 12):
         meta = A.meta.search(q, k=k)                     # key / author / year matches first
@@ -584,6 +672,14 @@ def create_app(tex_root: Path, bib_path: Path, db: Path | None = None, live: boo
         e, origin = A.bib.entry(key, fb)
         return {"key": key, "in_bib": A.bib.has(key), "staged": key in A.bib.staged_keys(), "bibtex": e,
                 "origin": origin}
+
+    @api.post("/api/bib/keys")
+    def bib_keys_info(body: dict = Body(...)):
+        """Read-only key facts for the VS Code hover/diagnostics: {keys: [..]} -> {keys: {key: info}} (App.key_info)."""
+        keys = req(body, "keys")
+        if not isinstance(keys, list):
+            raise HTTPException(400, "keys must be a list")
+        return {"keys": A.key_info([str(k) for k in keys])}
 
     @api.post("/api/bib/stage")
     def bib_stage(body: dict = Body(...)):

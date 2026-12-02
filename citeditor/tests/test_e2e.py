@@ -786,7 +786,8 @@ def test_e2e_autosave(server):
         page.goto(server["url"])
         page.wait_for_function("window.cm && document.querySelector('#file option')")
         page.select_option("#file", "05_conclusion.tex")
-        page.wait_for_function("cm.getValue().length > 100")
+        page.wait_for_function("cm.getValue().includes('Long-term stability of the samples')")   # 05 loaded
+        page.wait_for_timeout(300)
         assert page.is_checked("#autosave")
         orig = tex.read_text()
 

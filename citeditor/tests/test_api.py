@@ -376,3 +376,111 @@ def test_paste_bibtex_preview_and_add(app_client):
     new = c.post("/api/bib/paste/preview", json={"text": "@article{q, title={Zzyzx results on nothing}, "
                                                         "author={Zzyzxq, Anna and Doe, J}, year={2031}, month=jan}"}).json()["items"][0]
     assert new["key"] == "Zzyzxq2031" and new["pool_key"] is None and "month" not in new["entry"]
+
+
+def test_bib_sync_appends_bib_without_writing_tex(app_client):
+    """/api/bib/sync (VS Code save hook): the bib step of /api/save only — cited statuses persisted, missing bib
+    entries appended once, the .tex file is never written (the editor saved it itself)."""
+    import re
+    c = app_client
+    c.A.bib_online = False
+    have = c.A.bib.keys()
+    from_ref = next(k for k in sorted(c.A.bib._refengine_entries()) if k not in have and re.match(r"^[A-Za-z]+\d{4}[a-z]?$", k))
+    p = c.thesis / "chapters" / "03.tex"
+    orig = p.read_text()
+    mtime = p.stat().st_mtime_ns
+    t = orig
+    u = next(u for u in segment(t) if u.plain.startswith("Pristine flakes are cooled"))
+    e = c.post("/api/cite", json={"name": "03.tex", "text": t, "anchor": u.norm, "start": u.start, "mode": "end",
+                                  "keys": ["Ivers2007"]}).json()["edit"]
+    t = t[:e["from"]] + e["text"] + t[e["to"]:]
+    new = t.replace("Layered crystals as input", f"Layered crystals~\\cite{{{from_ref}}} as input", 1)
+    new += "\nMore text~\\cite{NoSuchKey1900}.\n"
+    bib_before = c.A.bib.path.read_text()
+    v0 = c.A.store.version
+    r = c.post("/api/bib/sync", json={"name": "03.tex", "text": new}).json()
+    assert r["ok"] and r["on_disk"] is False
+    # Ivers2007 (the cited idea) is a pool paper the synthetic bib does not have yet: added as well
+    assert sorted(a["key"] for a in r["bib"]["added"]) == sorted([from_ref, "Ivers2007"])
+    assert r["bib"]["missing"] == ["NoSuchKey1900"]
+    assert p.read_text() == orig and p.stat().st_mtime_ns == mtime           # .tex untouched
+    assert not list(p.parent.glob(".*.tmp")) and not list(c.A.backups.glob("03.*.tex"))
+    assert c.A.bib.path.read_text().startswith(bib_before.rstrip("\n")) and from_ref in c.A.bib.keys()
+    assert c.A.store.version > v0
+    sid = c.A.store.q("SELECT id FROM suggestions WHERE key='Ivers2007' AND source='ideas'")[0]["id"]
+    assert c.A.store.suggestion(sid)["status"] == "cited"                     # persist_cited ran
+    # again: nothing new
+    r = c.post("/api/bib/sync", json={"name": "03.tex", "text": new}).json()
+    assert r["bib"]["added"] == [] and p.read_text() == orig
+    assert c.post("/api/bib/sync", json={"name": "../x.tex", "text": "x"}).status_code == 400
+    assert c.post("/api/bib/sync", json={"name": "03.tex"}).status_code == 400
+
+
+def test_bib_keys_info_endpoint(app_client):
+    """POST /api/bib/keys (VS Code hover/diagnostics): metadata + in-bib status; for unknown keys close keys, the
+    resolved pool paper and whether an entry could be added. Read-only: the bib is unchanged."""
+    c = app_client
+    bib = c.A.bib.path
+    before = bib.read_text()
+    have = c.A.bib.keys()
+    assert "Hansdottir2022" in have
+    pool = c.A.bib._pool
+    from_pool = next(r[0] for r in pool.execute("SELECT key FROM papers WHERE key GLOB '[A-Z]*[0-9][0-9][0-9][0-9]' "
+                                                "AND title IS NOT NULL ORDER BY key") if r[0] not in have)
+    r = c.post("/api/bib/keys", json={"keys": ["Hansdottir2022", "Hansdotir2022", "Zzyzxq1900", from_pool, "bad key"]})
+    assert r.status_code == 200
+    k = r.json()["keys"]
+    w = k["Hansdottir2022"]
+    assert w["in_bib"] and w["bib_file"] == "references.bib" and w["title"] and w["year"] == 2022 and w["authors"]
+    assert w["close"] == [] and not w["addable"]
+    t = k["Hansdotir2022"]
+    assert not t["in_bib"] and t["close"][0] == {"key": "Hansdottir2022", "in_bib": True, "dist": 1}
+    z = k["Zzyzxq1900"]
+    assert not z["in_bib"] and z["close"] == [] and z["resolve"] is None and not z["addable"] and not z["known"]
+    p = k[from_pool]
+    assert p["in_pool"] and not p["in_bib"] and p["addable"] and p["title"]
+    assert k["bad key"]["valid"] is False
+    d = c.post("/api/bib/keys", json={"keys": ["Valmont2024"]}).json()["keys"]["Valmont2024"]
+    assert d["same_as" if "DeValmont2024" in have else "resolve"] == "DeValmont2024"
+    assert c.post("/api/bib/keys", json={"keys": "x"}).status_code == 400
+    assert c.post("/api/bib/keys", json={}).status_code == 400
+    assert bib.read_text() == before
+
+
+def test_bib_add_missing_fragment_only_touches_bib(app_client):
+    """/api/bib/add-missing (VS Code "Add bib entry" quick fix): entries for the keys cited in a text fragment are
+    appended to the bib; no .tex file, suggestion status or anchor changes; a second call adds nothing."""
+    import re
+    c = app_client
+    c.A.bib_online = False
+    have = c.A.bib.keys()
+    key = next(k for k in sorted(c.A.bib._refengine_entries()) if k not in have and re.match(r"^[A-Za-z]+\d{4}$", k))
+    tex = {p.name: (p.read_text(), p.stat().st_mtime_ns) for p in (c.thesis / "chapters").glob("*.tex")}
+    sugg = c.A.store.q("SELECT id, anchor, status FROM suggestions ORDER BY id")
+    bib_before = c.A.bib.path.read_text()
+    v0 = c.A.store.version
+    r = c.post("/api/bib/add-missing", json={"name": "03.tex", "text": f"\\cite{{{key},NoSuchKey1900}}"}).json()
+    assert [a["key"] for a in r["added"]] == [key] and r["missing"] == ["NoSuchKey1900"]
+    assert c.A.bib.path.read_text().startswith(bib_before.rstrip("\n")) and key in c.A.bib.keys()
+    assert c.A.store.version > v0
+    assert {p.name: (p.read_text(), p.stat().st_mtime_ns) for p in (c.thesis / "chapters").glob("*.tex")} == tex
+    assert [tuple(x) for x in c.A.store.q("SELECT id, anchor, status FROM suggestions ORDER BY id")] == \
+        [tuple(x) for x in sugg]
+    assert c.post("/api/bib/add-missing", json={"text": f"\\cite{{{key}}}"}).json()["added"] == []
+    assert c.post("/api/bib/add-missing", json={}).status_code == 400
+    assert c.post("/api/bib/add-missing", json={"text": 3}).status_code == 400
+
+
+def test_bib_keys_concurrent_requests(app_client):
+    """Parallel /api/bib/keys requests (VS Code diagnostics + hover + quick fixes at once) share the pool sqlite
+    connection: they must not fail with sqlite3.InterfaceError (HTTP 500)."""
+    from concurrent.futures import ThreadPoolExecutor
+    c = app_client
+    keys = sorted(c.A.bib.keys())[:150] + ["Hansdotir2022", "Zzyzxq1900", "Valmont2024", "dAubrac2024"]
+
+    def call(_):
+        return c.post("/api/bib/keys", json={"keys": keys}).status_code
+
+    with ThreadPoolExecutor(6) as ex:
+        codes = list(ex.map(call, range(24)))
+    assert codes == [200] * 24

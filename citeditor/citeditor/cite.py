@@ -13,11 +13,27 @@ PUNCT_END = ".!?:;"
 END_ABBREV = re.compile(r"\b(?:etc|al|usw|bzw)\.$", re.IGNORECASE)
 
 
+# parenthetical cite commands a key can be added to without changing what the citation says; textual ones
+# (\textcite, \citet), \nocite, \citeauthor and any command with optional arguments ([p.~3], [see][]) get a new
+# \cite next to them instead
+MERGE_CMDS = {"cite", "Cite", "citep", "citealp", "citealt", "parencite", "Parencite", "autocite", "Autocite",
+              "supercite", "footcite"}
+
+
+def _mergeable(text: str, cmd: dict) -> bool:
+    if "cmd" not in cmd:
+        return True
+    m = re.match(r"\\([A-Za-z]+)\*?", text[cmd["cmd"]:cmd["open"]])
+    return bool(m) and m.group(1) in MERGE_CMDS and text[m.end() + cmd["cmd"]:cmd["open"]].strip() == ""
+
+
 def _merge(text: str, cmd: dict, keys: list[str]) -> dict | None:
     have = [k.strip() for k in text[cmd["open"] + 1:cmd["close"]].split(",") if k.strip()]
     add = [k for k in keys if k not in have]
     if not add:
         return None
+    if not _mergeable(text, cmd):
+        return _new_cite(add, text, cmd["close"] + 1)
     sep = "," if have else ""
     return {"from": cmd["close"], "to": cmd["close"], "text": sep + ",".join(add)}
 
@@ -149,7 +165,7 @@ def cite_at_cursor(text: str, unit: Unit | None, keys: list[str], pos: int) -> d
     while m and m.start() <= pos:
         if m.start() <= pos <= m.end():
             close = m.end() - 1
-            return _merge(text, {"open": text.index("{", m.start()), "close": close}, keys)
+            return _merge(text, {"cmd": m.start(), "open": text.index("{", m.start()), "close": close}, keys)
         m = re.compile(r"\\cite[a-z]*\{[^}]*\}").search(text, m.end())
     return _new_cite(keys, text, pos)
 

@@ -98,6 +98,9 @@ class Bib:
         self._lock = threading.Lock()
         self._sources: dict[str, tuple[str, str]] | None = None
         self._pool = pool_con()
+        # one sqlite connection shared by the server's request threads: sqlite3 objects are not safe for concurrent
+        # use (parallel /api/bib/keys requests failed with "InterfaceError: bad parameter or other API misuse")
+        self._pool_lock = threading.RLock()
 
     def _load(self):
         """Keys and entries of every bib file the thesis loads (references.bib + e.g. own_publications.bib)."""
@@ -144,8 +147,9 @@ class Bib:
     def paper(self, key: str) -> dict | None:
         if not self._pool:
             return None
-        r = self._pool.execute("SELECT * FROM papers WHERE key=?", (key,)).fetchone()
-        return dict(r) if r else None
+        with self._pool_lock:
+            r = self._pool.execute("SELECT * FROM papers WHERE key=?", (key,)).fetchone()
+            return dict(r) if r else None
 
     def entry(self, key: str, fallback: dict | None = None) -> tuple[str | None, str]:
         """(bibtex, origin)."""
@@ -561,10 +565,14 @@ def _bib_paste_preview(self: "Bib", text: str) -> list[dict]:
         if self._pool is not None:
             row = None
             if doi:
-                row = self._pool.execute("SELECT key, pdf_status, doi FROM papers WHERE lower(doi)=?", (doi,)).fetchone()
+                with self._pool_lock:
+                    row = self._pool.execute("SELECT key, pdf_status, doi FROM papers WHERE lower(doi)=?",
+                                             (doi,)).fetchone()
             if row is None and ntitle:
-                for r in self._pool.execute("SELECT key, title, pdf_status, doi FROM papers WHERE year=? OR ?=''",
-                                            (int(year) if year.isdigit() else -1, year)):
+                with self._pool_lock:
+                    rows = self._pool.execute("SELECT key, title, pdf_status, doi FROM papers WHERE year=? OR ?=''",
+                                              (int(year) if year.isdigit() else -1, year)).fetchall()
+                for r in rows:
                     if _norm_title(r["title"]) == ntitle:
                         row = r
                         break
@@ -581,8 +589,11 @@ def _bib_paste_preview(self: "Bib", text: str) -> list[dict]:
         else:
             base = _surname_key(d.get("author", "")) + (year if year.isdigit() else "")
             key, n = base, 0
-            pool_taken = (lambda k: self._pool is not None and k != pool_key and self._pool.execute(
-                "SELECT 1 FROM papers WHERE key=?", (k,)).fetchone() is not None)
+            def pool_taken(k):
+                if self._pool is None or k == pool_key:
+                    return False
+                with self._pool_lock:
+                    return self._pool.execute("SELECT 1 FROM papers WHERE key=?", (k,)).fetchone() is not None
             while key in have or pool_taken(key):
                 key = base + "abcdefghijklmnopqrstuvwxyz"[n]
                 n += 1
