@@ -789,6 +789,65 @@ async function bibDialog(s) {
   });
 }
 
+/* paste BibTeX -> preview (keys, duplicates) -> append to references.bib, optionally cite */
+function pasteBibDialog(prefill) {
+  dialog(`<h3>Add BibTeX</h3>
+    <div class="ctx">Paste one or more BibTeX entries (e.g. from Google Scholar or a publisher page). You can check
+      the proposed keys before anything is written.</div>
+    <textarea name="bib" rows="12" spellcheck="false" placeholder="@article{key,&#10;  title = {...},&#10;  author = {...},&#10;  year = {...}&#10;}">${esc(prefill || "")}</textarea>
+    <div class="row"><button class="btn" value="cancel">Cancel</button><button class="btn primary" value="ok">Check</button></div>`,
+  async (v, form) => {
+    if (v !== "ok") return true;
+    const text = form.elements.bib.value;
+    if (!text.trim()) { toast("Nothing pasted", true); return false; }
+    let r;
+    try { r = await api("/api/bib/paste/preview", { text }); } catch (e) { toast("Check failed: " + e.message, true); return false; }
+    if (!r.items.length) { toast("No BibTeX entry found in the pasted text", true); return false; }
+    pasteBibStep2(form, text, r.items);
+    return false;   // stay open on the preview step
+  });
+}
+
+function pasteBibStep2(form, text, items) {
+  const canCite = S.cur >= 0;
+  form.innerHTML = `<h3>Add BibTeX · ${items.length} entr${items.length === 1 ? "y" : "ies"}</h3>
+    ${items.map((it, k) => it.error ? `<div class="pb-item bad">${esc(it.orig_key)}: ${esc(it.error)}</div>` : `
+      <div class="pb-item" data-k="${k}">
+        <label class="pb-row"><input type="checkbox" name="use${k}" ${it.duplicate_of ? "" : "checked"}>
+          key <input name="key${k}" value="${esc(it.key)}" spellcheck="false" ${it.duplicate_of ? "disabled" : ""}>
+          <span class="pb-title">${esc(it.title || "")}${it.year ? " (" + esc(it.year) + ")" : ""}</span></label>
+        <div class="pb-status">${it.duplicate_of ? `<b>Already in your bib as ${esc(it.duplicate_of)}</b> — nothing to add; cite ${esc(it.duplicate_of)}.`
+          : it.pool_key ? `In the refengine pool as ${esc(it.pool_key)} (${it.pool_pdf ? "PDF available" : "no PDF → keywords = {nopdf}"}); its key is proposed.`
+          : "New paper (not in the pool) → keywords = {nopdf}."}${it.orig_key !== it.key ? ` Pasted key: ${esc(it.orig_key)}.` : ""}
+          ${it.removed_chars ? ` Removed characters LaTeX cannot set: ${esc(it.removed_chars)}.` : ""}</div>
+        <pre>${esc(it.entry)}</pre></div>`).join("")}
+    <div class="pb-cite">After adding:
+      <label><input type="radio" name="cite" value="none" checked> only add to references.bib</label>
+      <label><input type="radio" name="cite" value="end" ${canCite ? "" : "disabled"}> cite at the end of the current sentence</label>
+      <label><input type="radio" name="cite" value="cursor" ${canCite ? "" : "disabled"}> cite at the editor cursor</label></div>
+    <div class="row"><button class="btn" value="back">Back</button><button class="btn" value="cancel">Cancel</button>
+      <button class="btn primary" value="ok">Add to references.bib</button></div>`;
+  form.onsubmit = async (ev) => {
+    const v = ev.submitter && ev.submitter.value;
+    if (v === "cancel") return;
+    ev.preventDefault();
+    if (v === "back") { $("#dlg").close(); pasteBibDialog(text); return; }
+    const chosen = items.map((it, k) => ({ it, k })).filter(({ it, k }) => !it.error && form.elements["use" + k] && form.elements["use" + k].checked);
+    const dupKeys = items.filter((it, k) => it.duplicate_of && form.elements["use" + k] && form.elements["use" + k].checked).map((it) => it.duplicate_of);
+    const payload = chosen.filter(({ it }) => !it.duplicate_of).map(({ it, k }) => ({ key: form.elements["key" + k].value.trim(), entry: it.entry, pool_key: it.pool_key }));
+    let res = { added: [], refused: [] };
+    try { if (payload.length) res = await api("/api/bib/paste/add", { items: payload }); } catch (e) { toast("Adding failed: " + e.message, true); return; }
+    if (res.refused.length) { toast("Not added: " + res.refused.map((x) => `${x.key} (${x.reason})`).join(", "), true); if (!res.added.length) return; }
+    $("#dlg").close();
+    await refreshAll();
+    const how = form.elements.cite.value, toCite = res.added.concat(dupKeys);
+    if (how !== "none" && toCite.length && S.cur >= 0) await citeKeys(toCite, how);
+    else if (res.added.length) toast("Added to references.bib: " + res.added.join(", "));
+  };
+}
+
+$("#pasteBib").onclick = () => pasteBibDialog("");
+
 /* panel click delegation */
 $("#panel").addEventListener("click", async (ev) => {
   const t = ev.target.closest("[data-act]");

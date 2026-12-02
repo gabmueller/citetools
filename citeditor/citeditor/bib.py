@@ -481,16 +481,146 @@ def _bib_add_missing(self: "Bib", keys: list[str], fallback=None, online: bool =
             removed[k] = "".join(sorted(set(rm)))
         blocks.append(f"% added by citeditor on save {datetime.now(TZ):%Y-%m-%d %H:%M} ({origin})\n" + text.strip())
         added.append({"key": k, "origin": origin})
-    if blocks:
-        old = self.path.read_text()
-        self.backups.mkdir(parents=True, exist_ok=True)
-        stamp = datetime.now(TZ).strftime("%Y%m%d-%H%M%S")
-        shutil.copy2(self.path, self.backups / f"{self.path.stem}.{stamp}.bib")
-        tmp = self.path.with_name("." + self.path.name + ".citeditor.tmp")
-        tmp.write_text(old.rstrip("\n") + "\n\n" + "\n\n".join(blocks) + "\n")
-        os.replace(tmp, self.path)
+    _append_blocks(self, blocks)
     return {"added": added, "missing": missing, "removed_chars": removed, "same_as": same_as}
 
 
+def _append_blocks(self: "Bib", blocks: list[str]):
+    """Append BibTeX blocks to the thesis references.bib: one backup, one atomic write."""
+    if not blocks:
+        return
+    old = self.path.read_text()
+    self.backups.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(TZ).strftime("%Y%m%d-%H%M%S")
+    shutil.copy2(self.path, self.backups / f"{self.path.stem}.{stamp}.bib")
+    tmp = self.path.with_name("." + self.path.name + ".citeditor.tmp")
+    tmp.write_text(old.rstrip("\n") + "\n\n" + "\n\n".join(blocks) + "\n")
+    os.replace(tmp, self.path)
+
+
+# ---------------------------------------------------------------------------------------------- pasted BibTeX
+PASTE_KEY_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_.:+\-]{0,79}$")
+
+
+def _norm_title(s: str) -> str:
+    from .metasearch import norm   # LaTeX/umlaut-aware lower-case ASCII
+    return re.sub(r"[^a-z0-9]+", " ", norm(s or "")).strip()
+
+
+def _doi_of(v: str) -> str:
+    return re.sub(r"^https?://(dx\.)?doi\.org/", "", (v or "").strip().lower())
+
+
+def _surname_key(author: str) -> str:
+    """'Lindqvist, M' -> 'Lindqvist'; 'Elodie d'Aubrac de Valmont' -> 'DAubracDeValmont'; first author only."""
+    from .metasearch import norm
+    first = re.split(r"\s+and\s+", (author or "").strip())[0].strip()
+    sur = first.split(",", 1)[0] if "," in first else (first.split()[-1] if first.split() else "")
+    parts = [w for w in re.split(r"[^a-z]+", norm(sur)) if w]
+    return "".join(w[:1].upper() + w[1:] for w in parts) or "Anon"
+
+
+def _bib_index(self: "Bib") -> tuple[dict, dict]:
+    """(DOI -> key, normalised title -> key) of the thesis bib files."""
+    dois, titles = {}, {}
+    for k, (e, _src) in self._load()[1].items():
+        try:
+            _typ, _k, fields = _fields(e)
+        except ValueError:
+            continue
+        d = dict(fields)
+        if d.get("doi"):
+            dois.setdefault(_doi_of(d["doi"]), k)
+        if d.get("title"):
+            titles.setdefault(_norm_title(d["title"]), k)
+    return dois, titles
+
+
+def _bib_paste_preview(self: "Bib", text: str) -> list[dict]:
+    """Parse pasted BibTeX (one or more entries) and propose for each: the key (the pool's key when DOI or title match
+    a pool paper, else FirstAuthorYear with a/b/... if taken), the paper already in the bib (duplicate_of), the
+    cleaned entry as it would be written."""
+    entries = split_entries(text)
+    if not entries and text.strip().startswith("@"):
+        entries = {"?": text.strip()}
+    dois, titles = _bib_index(self)
+    have = self.keys()
+    out = []
+    for orig, e in entries.items():
+        try:
+            typ, okey, fields = _fields(e)
+        except ValueError as ex:
+            out.append({"orig_key": orig, "error": f"cannot parse: {ex}"})
+            continue
+        d = dict(fields)
+        doi, ntitle = _doi_of(d.get("doi", "")), _norm_title(d.get("title", ""))
+        year = (d.get("year") or d.get("date") or "")[:4]
+        dup = dois.get(doi) if doi else None
+        dup = dup or (titles.get(ntitle) if ntitle else None)
+        pool_key, pool_pdf = None, False
+        if self._pool is not None:
+            row = None
+            if doi:
+                row = self._pool.execute("SELECT key, pdf_status, doi FROM papers WHERE lower(doi)=?", (doi,)).fetchone()
+            if row is None and ntitle:
+                for r in self._pool.execute("SELECT key, title, pdf_status, doi FROM papers WHERE year=? OR ?=''",
+                                            (int(year) if year.isdigit() else -1, year)):
+                    if _norm_title(r["title"]) == ntitle:
+                        row = r
+                        break
+            if row is not None:
+                pool_key, pool_pdf = row["key"], row["pdf_status"] == "ok"
+                if not doi and row["doi"]:                 # complete the pasted entry with the pool's DOI
+                    doi = _doi_of(row["doi"])
+                    fields = fields + [("doi", row["doi"])]
+                    dup = dup or dois.get(doi)
+        if dup:
+            key = dup
+        elif pool_key and pool_key not in have:
+            key = pool_key
+        else:
+            base = _surname_key(d.get("author", "")) + (year if year.isdigit() else "")
+            key, n = base, 0
+            pool_taken = (lambda k: self._pool is not None and k != pool_key and self._pool.execute(
+                "SELECT 1 FROM papers WHERE key=?", (k,)).fetchone() is not None)
+            while key in have or pool_taken(key):
+                key = base + "abcdefghijklmnopqrstuvwxyz"[n]
+                n += 1
+        text_out, removed = latex_safe(format_entry(typ, key, fields))
+        out.append({"orig_key": okey, "key": key, "type": typ, "title": d.get("title", ""), "year": year,
+                    "doi": doi or None, "duplicate_of": dup, "pool_key": pool_key, "pool_pdf": pool_pdf,
+                    "entry": text_out, "removed_chars": "".join(sorted(set(removed)))})
+    return out
+
+
+def _bib_add_pasted(self: "Bib", items: list[dict]) -> dict:
+    """Append pasted entries under the chosen keys (items: {key, entry}); refuses keys already in the bib."""
+    have = self.keys()
+    added, refused, blocks = [], [], []
+    for it in items:
+        key = (it.get("key") or "").strip()
+        if not PASTE_KEY_RE.match(key):
+            refused.append({"key": key, "reason": "invalid key"})
+            continue
+        if key in have or key in added:
+            refused.append({"key": key, "reason": "already in the bib"})
+            continue
+        try:
+            typ, _k, fields = _fields(it.get("entry") or "")
+        except ValueError:
+            refused.append({"key": key, "reason": "cannot parse the entry"})
+            continue
+        pdf_key = it.get("pool_key") or key
+        fields = [(n, v) for n, v in fields if n != "keywords"] + \
+                 ([] if (PDF_DIR / f"{pdf_key}.pdf").exists() else [("keywords", "nopdf")])
+        text, _rm = latex_safe(format_entry(typ, key, fields))
+        blocks.append(f"% added by citeditor (pasted) {datetime.now(TZ):%Y-%m-%d %H:%M}\n" + text.strip())
+        added.append(key)
+    _append_blocks(self, blocks)
+    return {"added": added, "refused": refused}
+
+
 PDF_DIR = REF_DATA / "pdf"
-Bib.add_missing = _bib_add_missing      # defined here, next to its helpers
+Bib.add_missing = _bib_add_missing
+Bib.paste_preview = _bib_paste_preview
+Bib.add_pasted = _bib_add_pasted      # defined here, next to its helpers

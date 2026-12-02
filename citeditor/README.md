@@ -56,6 +56,15 @@ review says a citation is needed, purple bar = comment; speech bubble (second co
 | editor | `Alt ↓/↑` next/previous card · `Shift Alt ↓/↑` next/previous sentence · `Alt Enter` cite focused card at end · `Shift Alt Enter` cite selected cards (or focused card) at cursor · `Esc` leave editor |
 | panel | `j/k` cards · `n/p` sentences · `o` next open · `f` next open feedback · `e`/`Enter` cite at end · `a` after span · `u` at cursor · `s` skip · `r` reject · `x` select · `g` cite selected (end) · `G` cite selected at cursor · `m` note · `c` comment · `h` show skipped · `/` search · `i` back to editor · `?` help |
 
+## Adding BibTeX by paste
+
+**+ BibTeX** (top bar) opens a dialog: paste one or more entries (Google Scholar, publisher page), **Check** shows per
+entry the proposed key (the refengine pool's key if DOI or title match a pool paper, else FirstAuthorYear, with a/b/…
+when taken; editable), whether the paper is already in your bib (then nothing is added: cite that key), and the cleaned
+entry (pool DOI added when missing, `month`/`abstract` dropped, LaTeX-unsafe characters converted, `keywords =
+{nopdf}` without a local PDF). **Add to references.bib** appends the ticked entries (backup in `data/backups/`) and can
+cite them right away at the end of the current sentence or at the cursor.
+
 ## Live analysis of a marked part of a sentence
 
 Select at least two words inside the current sentence in the editor: after ~0.7 s a **Selection** box opens below the

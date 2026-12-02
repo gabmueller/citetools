@@ -526,6 +526,21 @@ def create_app(tex_root: Path, bib_path: Path, db: Path | None = None, live: boo
             r["has_pdf"] = (PDF_DIR / f"{r['key']}.pdf").exists()
         return {"results": res, "mode": mode}
 
+    @api.post("/api/bib/paste/preview")
+    def bib_paste_preview(body: dict = Body(...)):
+        """Pasted BibTeX -> proposed keys, duplicates, cleaned entries (nothing is written)."""
+        return {"items": A.bib.paste_preview(req(body, "text"))}
+
+    @api.post("/api/bib/paste/add")
+    def bib_paste_add(body: dict = Body(...)):
+        """Append the chosen pasted entries ({key, entry, pool_key}) to the thesis references.bib (backup first)."""
+        with A.bib_lock:
+            res = A.bib.add_pasted(body.get("items") or [])
+        if res["added"]:
+            A.log("bib: pasted " + ", ".join(res["added"]))
+            A.store.bump()
+        return res
+
     @api.post("/api/live/selection")
     def live_selection(body: dict = Body(...)):
         """Live analysis of a marked part of a sentence: suggestions + JevK5 P(support) (see live.analyse_selection)."""

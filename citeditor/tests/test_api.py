@@ -331,3 +331,48 @@ def test_live_selection_endpoint(app_client):
     t_ = c.post("/api/live/selection", json={"selection": "conductivity of suspended monolayers", "sentence": ""}).json()
     hit = next(x for x in t_["results"] if x["key"] == "Halvorsen2019")
     assert hit["match"] == "title" and hit["passages"] and hit["passages"][0]["text"]
+
+
+PALOMA = """@article{paloma2011dilution,
+  title={Dilution refrigerators for membrane samples},
+  author={Paloma, Ines},
+  journal={Synthetic Instruments Book},
+  volume={7},
+  pages={11--29},
+  year={2011}
+}"""
+
+
+def test_paste_bibtex_preview_and_add(app_client):
+    """Pasted BibTeX: key proposal (pool key / FirstAuthorYear), duplicate detection, cleaned entry; add appends once."""
+    import re
+    from citeditor.bib import split_entries
+    c = app_client
+    assert c.A.bib.paper("Paloma2011")                             # synthetic pool paper without PDF, not in the bib
+    bibp = c.A.bib.path
+    assert "Paloma2011" not in split_entries(bibp.read_text())
+    # an entry already in the bib, pasted under another key
+    k0, e0 = next((k, e) for k, e in split_entries(bibp.read_text()).items() if re.search(r"\bdoi\s*=", e))
+    dup_text = re.sub(r"^(\s*@\w+\s*\{)\s*[^,]+,", r"\1someOtherKey,", e0, count=1)
+    items = c.post("/api/bib/paste/preview", json={"text": PALOMA + "\n" + dup_text}).json()["items"]
+    g, d = items
+    assert g["key"] == "Paloma2011" and g["pool_key"] == "Paloma2011" and not g["duplicate_of"]
+    assert "10.0000/synth.2011.1" in g["entry"]                     # DOI completed from the pool
+    assert g["entry"].startswith("@article{Paloma2011,") and "paloma2011dilution" not in g["entry"]
+    assert d["duplicate_of"] == k0
+    before = bibp.read_text()
+    r = c.post("/api/bib/paste/add", json={"items": [{"key": g["key"], "entry": g["entry"], "pool_key": g["pool_key"]}]}).json()
+    assert r["added"] == ["Paloma2011"] and r["refused"] == []
+    after = bibp.read_text()
+    assert after.startswith(before.rstrip("\n")) and "% added by citeditor (pasted)" in after
+    e = split_entries(after)["Paloma2011"]
+    assert "keywords = {nopdf}" in e                                 # pool has no PDF for it
+    assert "Paloma2011" in c.A.bib.keys()
+    r = c.post("/api/bib/paste/add", json={"items": [{"key": "Paloma2011", "entry": g["entry"]}]}).json()
+    assert r["added"] == [] and r["refused"][0]["reason"] == "already in the bib"
+    r = c.post("/api/bib/paste/add", json={"items": [{"key": "bad key!", "entry": g["entry"]}]}).json()
+    assert r["refused"][0]["reason"] == "invalid key"
+    # a paper not in the pool gets FirstAuthorYear (+ suffix when taken)
+    new = c.post("/api/bib/paste/preview", json={"text": "@article{q, title={Zzyzx results on nothing}, "
+                                                        "author={Zzyzxq, Anna and Doe, J}, year={2031}, month=jan}"}).json()["items"][0]
+    assert new["key"] == "Zzyzxq2031" and new["pool_key"] is None and "month" not in new["entry"]

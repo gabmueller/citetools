@@ -733,3 +733,42 @@ def test_e2e_live_selection(server):
         page.wait_for_function("!document.querySelector('.sel-live')")
         assert not errors, errors
         browser.close()
+
+
+def test_e2e_paste_bibtex(server):
+    """+ BibTeX: paste, check (proposed key), add to references.bib and cite at the end of the current sentence."""
+    from citeditor.bib import split_entries
+    bib = server["tex"].parent / "references.bib"
+    if "Paloma2011" in split_entries(bib.read_text()):
+        bib.write_text(bib.read_text().replace(split_entries(bib.read_text())["Paloma2011"], ""))
+    with pw.sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(viewport={"width": 1440, "height": 900})
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(server["url"])
+        page.wait_for_function("window.cm && document.querySelector('#file option')")
+        page.select_option("#file", "03.tex")
+        page.wait_for_function("cm.getValue().includes('Layered crystals as input')")
+        page.wait_for_selector(".card")
+        line = click_sentence(page, SENT)
+        before = page.evaluate("(l) => cm.getLine(l)", line)
+        page.locator("#pasteBib").click()
+        page.fill("#dlgForm textarea[name=bib]", """@article{paloma2011dilution,
+  title={Dilution refrigerators for membrane samples},
+  author={Paloma, Ines}, journal={Synthetic Instruments Book}, volume={7}, pages={11--29}, year={2011}
+}""")
+        page.click("#dlgForm button[value=ok]")
+        page.wait_for_selector("#dlgForm .pb-item")
+        assert page.input_value("#dlgForm input[name=key0]") in ("Paloma2011", "Paloma2011a")
+        key = page.input_value("#dlgForm input[name=key0]")
+        page.screenshot(path=str(ARTIFACTS / "e2e_paste_bibtex.png"))
+        page.check("#dlgForm input[name=cite][value=end]")
+        page.click("#dlgForm button[value=ok]")
+        page.wait_for_function("(a) => cm.getLine(a[0]) !== a[1]", arg=[line, before])
+        after = page.evaluate("(l) => cm.getLine(l)", line)
+        assert key in after[after.rindex("\\cite"):] and after.rstrip().endswith("}."), after
+        assert key in split_entries(bib.read_text())
+        assert not page.locator("#dlg[open]").count()
+        assert not errors, errors
+        browser.close()
