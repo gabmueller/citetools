@@ -327,3 +327,7 @@ def test_live_selection_endpoint(app_client):
     m = c.post("/api/live/selection", json={"selection": "Halvorsen Banerji 2019", "sentence": ""}).json()
     assert m["results"][0]["match"] in ("key", "author") and m["results"][0]["year"] == 2019
     assert c.post("/api/live/selection", json={"selection": "x", "sentence": ""}).status_code == 400
+    # a selection that is (nearly) a paper title finds the paper even though titles are not in the text index
+    t_ = c.post("/api/live/selection", json={"selection": "conductivity of suspended monolayers", "sentence": ""}).json()
+    hit = next(x for x in t_["results"] if x["key"] == "Halvorsen2019")
+    assert hit["match"] == "title" and hit["passages"] and hit["passages"][0]["text"]

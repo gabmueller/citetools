@@ -383,17 +383,23 @@ class LiveWorker(threading.Thread):
 
 def analyse_selection(searcher: Searcher, meta, selection: str, sentence: str, k: int = 8,
                       use_judge: bool = True, judge_n: int = 10) -> dict:
-    """Live suggestions for a marked part of a sentence: key/author matches of the selection first, then the hybrid
-    retrieval of the selection, the best passages judged by the local JevK5 model (P(support) for the selection). Works without the index/ollama
+    """Live suggestions for a marked part of a sentence: key/author matches of the selection first, then title matches
+    (rated on their abstract) and the hybrid retrieval of the selection, the best passages judged by the local JevK5 model (P(support) for the selection). Works without the index/ollama
     (BM25 only, no judge)."""
     t0 = time.time()
     sel = re.sub(r"\s+", " ", selection).strip()
     sent = re.sub(r"\s+", " ", sentence or "").strip()
     out, seen = [], set()
     for r in (meta.search(sel, k=4) if meta is not None else []):
-        if r.get("match") not in ("key", "author"):      # title-word hits are noise for sentence fragments
-            continue
         r = dict(r, passages=r.get("passages") or [])
+        if r.get("match") == "title":
+            # the selection is (nearly) the paper's title: the text index does not contain titles, so this is often
+            # the only way to find it. Rate it on its abstract (or title) like a text hit, not pinned on top.
+            ab = None
+            if searcher._p is not None:
+                row = searcher._p.execute("SELECT abstract FROM papers WHERE key=?", (r["key"],)).fetchone()
+                ab = row[0] if row else None
+            r["passages"] = [dict(kind="abstract" if ab else "title", text=ab or r.get("title") or "", page=None)]
         out.append(r)
         seen.add(r["key"])
     dense = searcher.index is not None and searcher.status == "ready"
@@ -411,7 +417,7 @@ def analyse_selection(searcher: Searcher, meta, selection: str, sentence: str, k
             if i < len(L) and L[i]["key"] not in seen:
                 seen.add(L[i]["key"])
                 out.append(dict(L[i], match="text"))
-    out = out[:k + len([r for r in out if r.get("match") != "text"])]
+    out = out[:k + len([r for r in out if r.get("match") in ("key", "author", "title")])]
     judged = False
     statement = sel                     # judging the whole sentence would rate papers for the OTHER parts of it
     if use_judge and dense:
@@ -430,8 +436,8 @@ def analyse_selection(searcher: Searcher, meta, selection: str, sentence: str, k
             r["passages"] = [best] + [x for x in ps if x is not best]
             judged = True
         # judged papers by P(support), metadata matches stay on top, the rest keep retrieval order
-        top = [r for r in out if r.get("match") != "text"]
-        rest = [r for r in out if r.get("match") == "text"]
+        top = [r for r in out if r.get("match") in ("key", "author")]
+        rest = [r for r in out if r.get("match") not in ("key", "author")]
         rest.sort(key=lambda r: -(r.get("p_support") if r.get("p_support") is not None else -1))
         out = top + rest
     for r in out:
