@@ -3,15 +3,27 @@
 Everything here is invented (keys, authors, titles, DOIs under the unassigned prefix 10.0000). `build(dst, thesis)`
 writes dst/data (refpool.sqlite, text.sqlite, pdf/) and dst/out (ch{N}_citations.csv, review/, shortlist/, *.bib),
 derived from the fixture chapters so that statements match the sentences of the synthetic thesis.
+
+As a script it builds a complete standalone workspace (used by the VS Code extension tests in vscode/test/):
+
+    uv run python citeditor/tests/synth.py workspace DST
+
+DST/ gets a copy of the synthetic thesis (chapters/, main.tex, *.bib), refengine/data + refengine/out, an empty db/
+and DST/citetools.toml pointing at all of it (relative paths).
 """
 from __future__ import annotations
 
 import csv
 import json
+import shutil
 import sqlite3
+import sys
 from pathlib import Path
 
-from citeditor.segment import segment     # pure module: no config, no store
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # citeditor/ (also when run as a script)
+from citeditor.segment import segment     # noqa: E402  (pure module: no config, no store)
+
+FIXTURE_THESIS = Path(__file__).resolve().parent / "fixtures" / "thesis"
 
 CHAPTERS = {1: "01_introduction.tex", 2: "02.tex", 3: "03.tex", 5: "05_conclusion.tex"}
 REVIEWED = (1, 2, 3)                      # chapters with a review round and an engine shortlist
@@ -49,7 +61,7 @@ PAPERS = [
     ("Halvorsen2019", ["Tor Halvorsen", "Rhea Banerji"], "Room-temperature conductivity of suspended monolayers",
      2019, "Synthetic Journal of Heat", "10.0000/synth.2019.1", 0, 0),
     ("Lomax2019", ["Iris Lomax"], "Raman calibration of strain in membranes", 2019, "Synthetic Optics Letters",
-     "10.0000/synth.2019.2", 0, 0),
+     "10.0000/synth.2019.2", 0, 1),
     ("Abara2020", ["Chidi Abara"], "Intrinsic disorder of grown two-dimensional films", 2020,
      "Synthetic Physics B", "10.0000/synth.2020.1", 0, 0),
     ("Feyza2021", ["Feyza Demir"], "Piezo frames for dynamic strain", 2021, "Synthetic Review of Instruments",
@@ -100,11 +112,16 @@ def passages(title: str) -> list[str]:
             "The samples were cooled in dilution refrigerators before each conductance measurement."]
 
 
-def tiny_pdf(path: Path, text: str):
+def tiny_pdf(path: Path, text: str, pages: list[str] | None = None):
+    """A PDF with `text` as heading on page 1 and pages[i] as body text of page i+1 (the passages' pages)."""
     import pymupdf as fitz
     d = fitz.open()
-    pg = d.new_page()
-    pg.insert_text((72, 72), text)
+    for i, body in enumerate(pages or [""]):
+        pg = d.new_page()
+        if i == 0:
+            pg.insert_text((72, 72), text)
+        if body:
+            pg.insert_textbox(fitz.Rect(72, 100, 523, 400), body, fontsize=11)
     d.save(path)
     d.close()
 
@@ -132,7 +149,7 @@ def build_pool(data: Path):
             t.execute("INSERT INTO units VALUES (?,?,?,?,?,?)", (uid, "sent", i, txt, j + 1, sid))
             t.execute("INSERT INTO units_fts (rowid, text) VALUES (?,?)", (uid, txt))
         if pdf:
-            tiny_pdf(data / "pdf" / f"{key}.pdf", f"{title} - synthetic test PDF")
+            tiny_pdf(data / "pdf" / f"{key}.pdf", f"{title} - synthetic test PDF", passages(title))
     con.commit()
     t.commit()
     con.close()
@@ -217,3 +234,92 @@ def build(dst: Path, thesis: Path) -> tuple[Path, Path]:
     build_pool(data)
     build_out(out, thesis)
     return data, out
+
+
+CHAPTER_TITLES = {1: "Introduction", 2: "Measurement Methods", 3: "Layered Crystal Preparation",
+                  5: "Conclusion and Outlook"}
+
+
+def config_toml(thesis: str, refengine_data: str, refengine_out: str, citeditor_data: str) -> str:
+    """citetools.toml for the synthetic thesis (paths as given: absolute, or relative to the config file)."""
+    chapters = "\n".join(f'{n} = {{ file = "{f}", title = "{CHAPTER_TITLES[n]}" }}' for n, f in CHAPTERS.items())
+    return f"""# synthetic citetools config (citeditor/tests/synth.py)
+[paths]
+thesis = "{thesis}"
+own_bib = "own_papers.bib"
+refengine_data = "{refengine_data}"
+refengine_out = "{refengine_out}"
+citeditor_data = "{citeditor_data}"
+env_files = []
+
+[thesis]
+field = "physics"
+
+[chapters]
+{chapters}
+
+[citeditor]
+engine_chapters = [1, 2, 3]
+"""
+
+
+# a 02.tex sentence the review says needs no citation; in the workspace its engine candidates are dropped, so its
+# only suggestion is one idea
+SINGLE_CH2 = "The calibration is repeated after every cooldown to catch drifts of the sensor."
+# reference ideas for 02.tex, only in the standalone workspace (the VS Code tests need span suggestions, a sentence
+# with two spans, spans with two cards and a sentence whose only suggestion is already cited); (sentence start, span, key, verdict)
+WORKSPACE_IDEAS_CH2 = [
+    ("A heater line on one side of the bridge injects a known power into the sample.", "heater line", "Imbert2005",
+     "supports"),
+    ("A heater line on one side of the bridge injects a known power into the sample.", "known power", "Kettering2012",
+     "background"),
+    ("A sensor line on the other side records the temperature rise with a resistive thermometer.", "temperature rise",
+     "Okafor2002", "supports"),
+    ("A sensor line on the other side records the temperature rise with a resistive thermometer.", "temperature rise",
+     "Gorski2009", "background"),
+    ("The second harmonic of the sensor voltage gives the temperature oscillation of the line.", "second harmonic",
+     "Hollis2001", "supports"),
+    ("Noise in the thermometer limits the smallest detectable temperature difference.", "Noise in the thermometer",
+     "Paloma2011", "background"),
+    ("Noise in the thermometer limits the smallest detectable temperature difference.", "Noise in the thermometer",
+     "Zeleny2011", "supports"),
+    ("The fit uses at least four bridge lengths per sample~\\cite{Feyza2021}.", None, "Feyza2021", "supports"),
+    (SINGLE_CH2, None, "Lindqvist2015", "background"),
+]
+
+
+def ideas_ch2() -> dict:
+    pool = {p[0]: p for p in PAPERS}
+    items = []
+    for sent, span, key, verdict in WORKSPACE_IDEAS_CH2:
+        p = pool[key]
+        items.append(dict(sentence_tex=sent, span=span, role="synthetic idea", refs=[dict(
+            key=key, title=p[2], authors=", ".join(p[1]), year=p[3], doi=p[5], in_pool=True, verdict=verdict,
+            confidence="medium", reasoning=f"Synthetic idea for {key}.", quote=passages(p[2])[1], page=2,
+            quote_check="exact", source="memory")]))
+    return {"chapter": 2, "file": "02.tex", "generated": "2026-01-01", "method": "synth.py workspace", "items": items}
+
+
+def workspace(dst: Path) -> Path:
+    """dst/{chapters/, main.tex, *.bib, refengine/data, refengine/out, db/ideas/ch2.json, citetools.toml}; returns the
+    config."""
+    dst.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(FIXTURE_THESIS / "chapters", dst / "chapters")
+    for f in [FIXTURE_THESIS / "main.tex", *FIXTURE_THESIS.glob("*.bib")]:
+        shutil.copy2(f, dst / f.name)
+    build_pool(dst / "refengine" / "data")
+    build_out(dst / "refengine" / "out", dst)
+    sl = dst / "refengine" / "out" / "shortlist" / "ch2.json"
+    sl.write_text(json.dumps([dict(st, candidates=[]) if st["text"] == SINGLE_CH2 else st
+                              for st in json.loads(sl.read_text())], indent=1, ensure_ascii=False))
+    (dst / "db" / "ideas").mkdir(parents=True, exist_ok=True)
+    (dst / "db" / "ideas" / "ch2.json").write_text(json.dumps(ideas_ch2(), indent=1))
+    cfg = dst / "citetools.toml"
+    cfg.write_text(config_toml(".", "refengine/data", "refengine/out", "db"))
+    return cfg
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3 or sys.argv[1] != "workspace":
+        sys.exit("usage: synth.py workspace DST")
+    print(workspace(Path(sys.argv[2])))

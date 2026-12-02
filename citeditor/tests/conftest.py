@@ -28,26 +28,8 @@ import synth  # noqa: E402  (imports only citeditor.segment, which does not read
 
 REF_DATA, REF_OUT = synth.build(_TMP, THESIS)
 CONFIG = _TMP / "citetools.toml"
-CONFIG.write_text(f"""
-[paths]
-thesis = "{THESIS.as_posix()}"
-refengine_data = "{REF_DATA.as_posix()}"
-refengine_out = "{REF_OUT.as_posix()}"
-citeditor_data = "{(_TMP / 'citeditor_data').as_posix()}"
-env_files = []
-
-[thesis]
-field = "physics"
-
-[chapters]
-1 = {{ file = "01_introduction.tex", title = "Introduction" }}
-2 = {{ file = "02.tex", title = "Measurement Methods" }}
-3 = {{ file = "03.tex", title = "Layered Crystal Preparation" }}
-5 = {{ file = "05_conclusion.tex", title = "Conclusion and Outlook" }}
-
-[citeditor]
-engine_chapters = [1, 2, 3]
-""")
+CONFIG.write_text(synth.config_toml(THESIS.as_posix(), REF_DATA.as_posix(), REF_OUT.as_posix(),
+                                     (_TMP / "citeditor_data").as_posix()))
 os.environ["CITETOOLS_CONFIG"] = str(CONFIG)
 FEEDBACK_DATA = FIXTURES / "feedback"
 
