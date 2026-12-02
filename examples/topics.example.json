@@ -1,0 +1,22 @@
+{
+ "_note": "EXAMPLE. Topic profiles and search queries for refengine (copy to refengine/topics.json or set paths.topics). The profile text of each topic is a relevance target (dense + TF-IDF) for ranking candidate papers; the queries go to OpenAlex (and Semantic Scholar as fallback). \"chapter\" assigns the topic to a chapter (s2_expand.py select_chapter); topics without it belong to refengine.default_chapter. Content below is a made-up illustration.",
+ "topics": {
+  "graphene_transport": {
+   "profile": "electronic transport in graphene; carrier mobility of suspended and encapsulated monolayers; phonon and impurity scattering; ballistic transport; temperature dependence of resistivity",
+   "queries": [
+    "suspended graphene electron mobility",
+    "hexagonal boron nitride encapsulated graphene ballistic transport",
+    "phonon limited mobility graphene room temperature"
+   ],
+   "chapter": 2
+  },
+  "graphene_fabrication": {
+   "profile": "fabrication of two-dimensional material devices; mechanical exfoliation; dry transfer and van der Waals stacking; chemical vapour deposition growth on copper",
+   "queries": [
+    "dry transfer van der Waals heterostructure assembly",
+    "chemical vapour deposition graphene copper large area"
+   ],
+   "chapter": 3
+  }
+ }
+}

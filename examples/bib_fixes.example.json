@@ -1,0 +1,9 @@
+{
+ "_note": "EXAMPLE. Per-paper corrections for refengine/s9c_bib.py (copy to <refengine data>/bib_fixes.json or set paths.bib_fixes). All sections are optional; keys/DOIs below are made up.",
+ "title_fix": {"10.0000/example.doi.1": "A Title with a Formula: $T_c$ above 100 K"},
+ "theses": {"Doe2020": ["Example University", "2020"]},
+ "pages_fix": {"Roe2024": "38"},
+ "manual": {"Smith2015": {"ENTRYTYPE": "phdthesis", "author": "Smith, Alex", "title": "An Example Thesis Title",
+                          "school": "Example University", "year": "2015"}},
+ "field_fix": {"Textbook2002": {"year": "2002", "edition": "1"}}
+}

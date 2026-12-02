@@ -1,0 +1,8 @@
+{
+ "_note": "EXAMPLE. Seed references (e.g. written down from memory or by a language model). s1_seed_search.py --memory-file=<name> accepts an entry only after verifying it against OpenAlex / Semantic Scholar (title fuzzy match + year or first-author check); unverifiable entries are logged and dropped, never invented. Format: [first-author surname, year, title]. Files are looked up in paths.seeds_dir.",
+ "entries": [
+  ["Novoselov", 2004, "Electric field effect in atomically thin carbon films"],
+  ["Castro Neto", 2009, "The electronic properties of graphene"],
+  ["Geim", 2013, "Van der Waals heterostructures"]
+ ]
+}
