@@ -1,0 +1,33 @@
+[project]
+name = "citetools"
+version = "0.1.0"
+description = "refengine (literature pool + citation matching for a LaTeX thesis) and citeditor (local citation editor)"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    # refengine
+    "httpx",
+    "pymupdf",
+    "numpy",
+    "rapidfuzz",
+    "tqdm",
+    "python-dotenv",
+    "bibtexparser>=1.4,<2",
+    "scikit-learn>=1.5",
+    # citeditor
+    "fastapi",
+    "uvicorn",
+]
+
+[project.optional-dependencies]
+report = ["reportlab"]          # s9b_pdf.py (PDF version of the citation table)
+e2e = ["playwright"]            # citeditor browser tests (also run: uv run playwright install chromium)
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["citeditor/tests"]

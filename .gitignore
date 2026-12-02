@@ -1,0 +1,22 @@
+# personal configuration and secrets
+citetools.toml
+*.local.toml
+.env
+.env.*
+!.env.example
+
+# content: pool, PDFs, caches, results, editor state (keep them in your own content repository)
+refengine/data/
+refengine/out/
+citeditor/data/
+refengine/topics.json
+refengine/seeds_memory*.json
+*.sqlite
+*.sqlite-*
+
+# tooling
+.venv/
+__pycache__/
+.pytest_cache/
+citeditor/tests/artifacts/
+.DS_Store
