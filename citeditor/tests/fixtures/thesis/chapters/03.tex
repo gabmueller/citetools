@@ -1,0 +1,51 @@
+\chapter{Layered Crystal Preparation}
+\label{ch:prep}
+% Synthetic chapter for tests. All statements, names and keys are invented.
+
+Layered crystals as input for thermal devices are discussed in this chapter~\cite{Castellan2013}.
+The conductance improves with the sqaureroot of the flake width, such that a large number of parallel channels is favourable.
+As we will discuss subsequently, the flake width of a suspended monolayer sets the number of parallel channels in the bridge.
+Our main application in mind is a test of the phonon Hall~\cite{Hollis2001} effect at low magnetic fields and low temperatures.
+% Maybe mention rotation of the sample holder here.
+The heat current scales with the temperature difference across the flake and with its width~\cite{Castellan2013}.
+\begin{align}
+  J = \kappa \frac{\Delta T}{L}. \label{eq:fourier}
+\end{align}
+Here $\kappa$ is the thermal conductivity and $L$ the length of the suspended bridge.
+
+\section{Vapour deposition as sample source}
+\label{sec:cvd}
+The samples reported in this thesis are grown via a chemical vapour deposition setup~\cite{Hollis2001,Brandt2016,OwnA2023,OwnB2024,OwnC2025} and thinned to a monolayer through plasma etching.
+Pristine flakes are cooled down to the \si{\milli\kelvin} regime via different stages of dilution refrigerators and then held in pure magnetic cryostats~\cite{Lindqvist2015}.
+Flakes with compatible strain state can be clamped in a holder given by the substrate geometry~\cite{Gorski2009}.
+The growth rate depends on the precursor flow and on the substrate temperature of about \qty{1300}{\kelvin}.
+Grain boundaries scatter phonons and reduce the conductance of polycrystalline films considerably~\cite{Dunmore2017}.
+Large single-crystal domains are therefore preferred for all transport measurements reported here.
+The transfer onto the measurement chip uses a polymer stamp that is dissolved after placement~\cite{Imbert2005}.
+Residues of the polymer add a parallel heat channel that must be removed by annealing in vacuum.
+
+\textcolor{pink}{\textbf{\cite{OwnB2024} Bilayer samples:}} The coupling between layers is weak. It still changes the phonon spectrum.
+The interlayer distance sets the strength of the flexural mode coupling in bilayer samples~\cite{Jaromir2014}.
+Twisted bilayers show a moir\'e pattern whose period depends on the twist angle $\theta$.
+
+\section{Strain engineering protocols}
+\label{sec:strain}
+Uniaxial strain lifts the degeneracy of the acoustic branches in the suspended membrane~\cite{Kettering2012}.
+A piezo actuator stretches the frame by up to two percent without breaking the membrane.
+\begin{itemize}
+  \item Static strain from the clamping geometry of the holder
+  \item Dynamic strain from the piezo actuator~\cite{Feyza2021}
+  \item Thermal strain from the mismatch of expansion coefficients
+\end{itemize}
+The strain is calibrated with Raman spectroscopy on the two-phonon band of the membrane~\cite{Lomax2019}.
+Strain gradients act as a weak lens for ballistic phonons travelling across the bridge.
+The resulting gradient is small compared to the intrinsic disorder of most grown films~\cite{Abara2020}.
+Annealing reduces the disorder but can also relax the applied strain over several hours.
+
+\section{Contribution: transport control and optimization}
+\label{sec:contrib}
+The measurement sequence was optimised with a Bayesian search over heater power and wait time~\cite{OwnC2025}.
+A model of the cryostat predicts the settling time of the bridge temperature within ten percent~\cite{OwnA2023}.
+Automated tuning reduced the duration of one conductance map from a full day to about two hours.
+The same procedure transfers to other layered crystals such as boron nitride and molybdenum disulfide~\cite{Hansdottir2022}.
+Remaining drifts are dominated by the reference thermometer and by vibrations of the cryostat.

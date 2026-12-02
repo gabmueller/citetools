@@ -1,0 +1,377 @@
+{
+ "reviewer": "Renée",
+ "chapter": 3,
+ "file": "03.tex",
+ "source_pdf": "renee_ch3_annotated.pdf",
+ "extracted": "2026-01-01",
+ "note": "Synthetic test fixture (invented reviewer and comments).",
+ "items": [
+  {
+   "id": "R3-001",
+   "page": 19,
+   "annot_types": [
+    "Text"
+   ],
+   "comment": "The chapter needs a short outline at the start.",
+   "marked_text": null,
+   "pdf_context": "Chapter heading.",
+   "sentence_tex": null,
+   "line_hint": 1,
+   "span": null,
+   "match": "general",
+   "category": "general",
+   "summary": "The chapter needs a short outline at the start.",
+   "addressed_guess": "no",
+   "addressed_reason": "Synthetic.",
+   "image": null,
+   "thread": []
+  },
+  {
+   "id": "R3-002",
+   "page": 19,
+   "annot_types": [
+    "Highlight",
+    "Text"
+   ],
+   "comment": "Input in which sense?",
+   "marked_text": "as input",
+   "pdf_context": "Layered crystals as input for thermal devices are discussed in this chapter.",
+   "sentence_tex": "Layered crystals as input for thermal devices are discussed in this chapter.",
+   "line_hint": 5,
+   "span": "as input",
+   "match": "exact",
+   "category": "wording",
+   "summary": "Input in which sense?",
+   "addressed_guess": "no",
+   "addressed_reason": "Synthetic.",
+   "image": null,
+   "thread": []
+  },
+  {
+   "id": "R3-003",
+   "page": 19,
+   "annot_types": [
+    "Highlight",
+    "Text"
+   ],
+   "comment": "Which effect exactly? Name it fully.",
+   "marked_text": "a test of the phonon Hall",
+   "pdf_context": "Our main application in mind is a test of the phonon Hall~\\cite{Hollis2001} effect at low magnetic fields and low temperatures.",
+   "sentence_tex": "Our main application in mind is a test of the phonon Hall~\\cite{Hollis2001} effect at low magnetic fields and low temperatures.",
+   "line_hint": 8,
+   "span": "a test of the phonon Hall",
+   "match": "exact",
+   "category": "physics",
+   "summary": "Which effect exactly? Name it fully.",
+   "addressed_guess": "no",
+   "addressed_reason": "Synthetic.",
+   "image": null,
+   "thread": []
+  },
+  {
+   "id": "R3-004",
+   "page": 19,
+   "annot_types": [
+    "Text"
+   ],
+   "comment": "Use consistent units throughout the chapter.",
+   "marked_text": null,
+   "pdf_context": "Chapter heading.",
+   "sentence_tex": null,
+   "line_hint": 1,
+   "span": null,
+   "match": "general",
+   "category": "general",
+   "summary": "Use consistent units throughout the chapter.",
+   "addressed_guess": "no",
+   "addressed_reason": "Synthetic.",
+   "image": null,
+   "thread": []
+  },
+  {
+   "id": "R3-005",
+   "page": 19,
+   "annot_types": [
+    "Highlight",
+    "Text"
+   ],
+   "comment": "Not sure with this statement. Cooling stages for example are not explained in detail.",
+   "marked_text": "a suspended monolayer",
+   "pdf_context": "As we will discuss subsequently, the flake width of a suspended monolayer sets the number of parallel channels in the bridge.",
+   "sentence_tex": "As we will discuss subsequently, the flake width of a suspended monolayer sets the number of parallel channels in the bridge.",
+   "line_hint": 7,
+   "span": "a suspended monolayer",
+   "match": "exact",
+   "category": "physics",
+   "summary": "Not sure with this statement. Cooling stages for example are not explained in detail.",
+   "addressed_guess": "no",
+   "addressed_reason": "Synthetic.",
+   "image": "img/R3-005.png",
+   "thread": []
+  },
+  {
+   "id": "R3-006",
+   "page": 19,
+   "annot_types": [
+    "Text"
+   ],
+   "comment": "Check the wording of this sentence.",
+   "marked_text": null,
+   "pdf_context": "The heat current scales with the temperature difference across the flake and with its width~\\cite{Castellan2013}.",
+   "sentence_tex": "The heat current scales with the temperature difference across the flake and with its width~\\cite{Castellan2013}.",
+   "line_hint": 10,
+   "span": null,
+   "match": "exact",
+   "category": "typo",
+   "summary": "Check the wording of this sentence.",
+   "addressed_guess": "no",
+   "addressed_reason": "Synthetic.",
+   "image": null,
+   "thread": []
+  },
+  {
+   "id": "R3-007",
+   "page": 20,
+   "annot_types": [
+    "Highlight",
+    "Text"
+   ],
+   "comment": "You don't grow the samples yourself, the setup does.",
+   "marked_text": "are grown",
+   "pdf_context": "The samples reported in this thesis are grown via a chemical vapour deposition setup~\\cite{Hollis2001,Brandt2016,OwnA2023,OwnB2024,OwnC2025} and thinned to a monolayer through plasma etching.",
+   "sentence_tex": "The samples reported in this thesis are grown via a chemical vapour deposition setup~\\cite{Hollis2001,Brandt2016,OwnA2023,OwnB2024,OwnC2025} and thinned to a monolayer through plasma etching.",
+   "line_hint": 18,
+   "span": "are grown",
+   "match": "exact",
+   "category": "wording",
+   "summary": "You don't grow the samples yourself, the setup does.",
+   "addressed_guess": "no",
+   "addressed_reason": "Synthetic.",
+   "image": null,
+   "thread": []
+  },
+  {
+   "id": "R3-008",
+   "page": 20,
+   "annot_types": [
+    "Highlight",
+    "Text"
+   ],
+   "comment": "Considerably is vague.",
+   "marked_text": "considerably",
+   "pdf_context": "Grain boundaries scatter phonons and reduce the conductance of polycrystalline films considerably~\\cite{Dunmore2017}.",
+   "sentence_tex": "Grain boundaries scatter phonons and reduce the conductance of polycrystalline films considerably~\\cite{Dunmore2017}.",
+   "line_hint": 22,
+   "span": "considerably",
+   "match": "exact",
+   "category": "wording",
+   "summary": "Considerably is vague.",
+   "addressed_guess": "no",
+   "addressed_reason": "Synthetic.",
+   "image": null,
+   "thread": []
+  },
+  {
+   "id": "R3-009",
+   "page": 20,
+   "annot_types": [
+    "Text"
+   ],
+   "comment": "Too short as a paragraph.",
+   "marked_text": null,
+   "pdf_context": "Large single-crystal domains are therefore preferred for all transport measurements reported here.",
+   "sentence_tex": "Large single-crystal domains are therefore preferred for all transport measurements reported here.",
+   "line_hint": 23,
+   "span": null,
+   "match": "exact",
+   "category": "style",
+   "summary": "Too short as a paragraph.",
+   "addressed_guess": "no",
+   "addressed_reason": "Synthetic.",
+   "image": null,
+   "thread": []
+  },
+  {
+   "id": "R3-010",
+   "page": 20,
+   "annot_types": [
+    "Highlight",
+    "Text"
+   ],
+   "comment": "Add the fabrication tolerances of the stamp.",
+   "marked_text": "polymer stamp",
+   "pdf_context": "The transfer onto the measurement chip uses a polymer stamp that is dissolved after placement~\\cite{Imbert2005}.",
+   "sentence_tex": "The transfer onto the measurement chip uses a polymer stamp that is dissolved after placement~\\cite{Imbert2005}.",
+   "line_hint": 24,
+   "span": "polymer stamp",
+   "match": "exact",
+   "category": "physics",
+   "summary": "Add the fabrication tolerances of the stamp.",
+   "addressed_guess": "no",
+   "addressed_reason": "Synthetic.",
+   "image": null,
+   "thread": []
+  },
+  {
+   "id": "R3-011",
+   "page": 21,
+   "annot_types": [
+    "Text"
+   ],
+   "comment": "Which mode coupling?",
+   "marked_text": null,
+   "pdf_context": "The interlayer distance sets the strength of the flexural mode coupling in bilayer samples~\\cite{Jaromir2014}.",
+   "sentence_tex": "The interlayer distance sets the strength of the flexural mode coupling in bilayer samples~\\cite{Jaromir2014}.",
+   "line_hint": 28,
+   "span": null,
+   "match": "exact",
+   "category": "physics",
+   "summary": "Which mode coupling?",
+   "addressed_guess": "no",
+   "addressed_reason": "Synthetic.",
+   "image": null,
+   "thread": []
+  },
+  {
+   "id": "R3-012",
+   "page": 21,
+   "annot_types": [
+    "Text"
+   ],
+   "comment": "Degeneracy of what exactly?",
+   "marked_text": null,
+   "pdf_context": "Uniaxial strain lifts the degeneracy of the acoustic branches in the suspended membrane~\\cite{Kettering2012}.",
+   "sentence_tex": "Uniaxial strain lifts the degeneracy of the acoustic branches in the suspended membrane~\\cite{Kettering2012}.",
+   "line_hint": 33,
+   "span": null,
+   "match": "exact",
+   "category": "wording",
+   "summary": "Degeneracy of what exactly?",
+   "addressed_guess": "no",
+   "addressed_reason": "Synthetic.",
+   "image": null,
+   "thread": []
+  },
+  {
+   "id": "R3-013",
+   "page": 21,
+   "annot_types": [
+    "Text"
+   ],
+   "comment": "percent sign spacing",
+   "marked_text": null,
+   "pdf_context": "A piezo actuator stretches the frame by up to \\qty{2}{\\percent} without breaking the membrane.",
+   "sentence_tex": "A piezo actuator stretches the frame by up to \\qty{2}{\\percent} without breaking the membrane.",
+   "line_hint": 34,
+   "span": null,
+   "match": "exact",
+   "category": "typo",
+   "summary": "percent sign spacing",
+   "addressed_guess": "no",
+   "addressed_reason": "Synthetic.",
+   "image": null,
+   "thread": []
+  },
+  {
+   "id": "R3-014",
+   "page": 21,
+   "annot_types": [
+    "Highlight",
+    "Text"
+   ],
+   "comment": "Which band?",
+   "marked_text": "two-phonon band",
+   "pdf_context": "The strain is calibrated with Raman spectroscopy on the two-phonon band of the membrane~\\cite{Lomax2019}.",
+   "sentence_tex": "The strain is calibrated with Raman spectroscopy on the two-phonon band of the membrane~\\cite{Lomax2019}.",
+   "line_hint": 40,
+   "span": "two-phonon band",
+   "match": "exact",
+   "category": "physics",
+   "summary": "Which band?",
+   "addressed_guess": "no",
+   "addressed_reason": "Synthetic.",
+   "image": null,
+   "thread": []
+  },
+  {
+   "id": "R3-015",
+   "page": 21,
+   "annot_types": [
+    "Text"
+   ],
+   "comment": "Small compared to what?",
+   "marked_text": null,
+   "pdf_context": "The resulting gradient is small compared to the intrinsic disorder of most grown films~\\cite{Abara2020}.",
+   "sentence_tex": "The resulting gradient is small compared to the intrinsic disorder of most grown films~\\cite{Abara2020}.",
+   "line_hint": 42,
+   "span": null,
+   "match": "exact",
+   "category": "wording",
+   "summary": "Small compared to what?",
+   "addressed_guess": "no",
+   "addressed_reason": "Synthetic.",
+   "image": null,
+   "thread": []
+  },
+  {
+   "id": "R3-016",
+   "page": 22,
+   "annot_types": [
+    "Text"
+   ],
+   "comment": "Give the search space.",
+   "marked_text": null,
+   "pdf_context": "The measurement sequence was optimised with a Bayesian search over heater power and wait time~\\cite{OwnC2025}.",
+   "sentence_tex": "The measurement sequence was optimised with a Bayesian search over heater power and wait time~\\cite{OwnC2025}.",
+   "line_hint": 47,
+   "span": null,
+   "match": "exact",
+   "category": "physics",
+   "summary": "Give the search space.",
+   "addressed_guess": "no",
+   "addressed_reason": "Synthetic.",
+   "image": null,
+   "thread": []
+  },
+  {
+   "id": "R3-017",
+   "page": 22,
+   "annot_types": [
+    "Text"
+   ],
+   "comment": "Settling time of what?",
+   "marked_text": null,
+   "pdf_context": "A model of the cryostat predicts the settling time of the bridge temperature within ten percent~\\cite{OwnA2023}.",
+   "sentence_tex": "A model of the cryostat predicts the settling time of the bridge temperature within ten percent~\\cite{OwnA2023}.",
+   "line_hint": 48,
+   "span": null,
+   "match": "exact",
+   "category": "wording",
+   "summary": "Settling time of what?",
+   "addressed_guess": "no",
+   "addressed_reason": "Synthetic.",
+   "image": null,
+   "thread": []
+  },
+  {
+   "id": "R3-018",
+   "page": 22,
+   "annot_types": [
+    "Text"
+   ],
+   "comment": "molybdenum spelling",
+   "marked_text": null,
+   "pdf_context": "The same procedure transfers to other layered crystals such as boron nitride and molybdenum disulfide~\\cite{Hansdottir2022}.",
+   "sentence_tex": "The same procedure transfers to other layered crystals such as boron nitride and molybdenum disulfide~\\cite{Hansdottir2022}.",
+   "line_hint": 50,
+   "span": null,
+   "match": "exact",
+   "category": "typo",
+   "summary": "molybdenum spelling",
+   "addressed_guess": "no",
+   "addressed_reason": "Synthetic.",
+   "image": null,
+   "thread": []
+  }
+ ]
+}

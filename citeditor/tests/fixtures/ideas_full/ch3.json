@@ -1,0 +1,92 @@
+{
+  "chapter": 3,
+  "file": "03.tex",
+  "generated": "2026-01-01",
+  "method": "test fixture (synthetic)",
+  "items": [
+    {
+      "sentence_tex": "Pristine flakes are cooled down to the \\si{\\milli\\kelvin} regime via different stages of dilution refrigerators",
+      "line_hint": 19,
+      "span": "dilution refrigerators",
+      "role": "item: cooling stage",
+      "refs": [
+        {
+          "key": "Ivers2007",
+          "title": "Thermal transport in layered crystals: a review",
+          "authors": "Ivers et al.",
+          "year": 2007,
+          "doi": "10.0000/synth.2007.1",
+          "arxiv": null,
+          "in_pool": true,
+          "in_bib": false,
+          "verdict": "review",
+          "confidence": "high",
+          "reasoning": "Review of thermal transport incl. cryogenic stages.",
+          "quote": "Fixture quote one.",
+          "page": 3,
+          "quote_check": "exact",
+          "source": "memory"
+        }
+      ]
+    },
+    {
+      "sentence_tex": "Flakes with compatible strain state can be clamped in a holder given by the substrate geometry",
+      "line_hint": 20,
+      "span": null,
+      "role": "broad: clamping",
+      "refs": [
+        {
+          "key": "Paloma2011",
+          "title": "Dilution refrigerators for membrane samples",
+          "authors": "Paloma et al.",
+          "year": 2011,
+          "doi": "10.0000/synth.2011.1",
+          "in_pool": true,
+          "in_bib": false,
+          "verdict": "background",
+          "confidence": "medium",
+          "reasoning": "Book chapter on sample holders.",
+          "quote": "",
+          "page": null,
+          "quote_check": "none",
+          "source": "memory"
+        },
+        {
+          "key": null,
+          "title": "A made-up placeholder paper",
+          "authors": "Grünwald, A. and B. Other",
+          "year": 1999,
+          "doi": "10.0000/fixture",
+          "in_pool": false,
+          "in_bib": false,
+          "verdict": "example",
+          "confidence": "low",
+          "reasoning": "Placeholder without key.",
+          "quote": "",
+          "quote_check": "none",
+          "source": "memory"
+        }
+      ]
+    },
+    {
+      "sentence_tex": "this sentence does not exist anywhere in the chapter at all, really not",
+      "line_hint": 3,
+      "span": null,
+      "role": "orphan test",
+      "refs": [
+        {
+          "key": "Orphan2016",
+          "title": "x",
+          "authors": "Orphan et al.",
+          "year": 2016,
+          "verdict": "supports",
+          "confidence": "low",
+          "reasoning": "r",
+          "quote": "",
+          "quote_check": "none",
+          "source": "memory"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+ "reviewer": "Alice",
+ "chapter": 2,
+ "file": "02.tex",
+ "source_pdf": "feedback/does_not_exist.pdf",
+ "extracted": "2026-01-01",
+ "note": "Synthetic test fixture (second reviewer): one chapter-level item, one anchored item with a span, one item whose sentence does not exist.",
+ "items": [
+  {
+   "id": "A2-001",
+   "page": 3,
+   "annot_types": [
+    "Text"
+   ],
+   "comment": "Overall fine, but shorten the chapter.",
+   "marked_text": null,
+   "pdf_context": "Above the chapter heading.",
+   "sentence_tex": null,
+   "line_hint": 1,
+   "span": null,
+   "match": "general",
+   "category": "general",
+   "summary": "Shorten the chapter.",
+   "addressed_guess": "no",
+   "addressed_reason": "Not checked.",
+   "image": null,
+   "thread": []
+  },
+  {
+   "id": "A2-002",
+   "page": 4,
+   "annot_types": [
+    "Highlight",
+    "Text"
+   ],
+   "comment": "Say which layers.",
+   "marked_text": "accumulated by the individual suspended layers",
+   "pdf_context": "The measured signal then depends on the heat accumulated by the individual suspended layers.",
+   "sentence_tex": "The measured signal then depends on the heat accumulated by the individual suspended layers.",
+   "line_hint": 8,
+   "span": "accumulated by the individual suspended layers",
+   "match": "exact",
+   "category": "wording",
+   "summary": "Specify the layers.",
+   "addressed_guess": "partly",
+   "addressed_reason": "Synthetic.",
+   "image": null,
+   "thread": []
+  },
+  {
+   "id": "A2-003",
+   "page": 5,
+   "annot_types": [
+    "Text"
+   ],
+   "comment": "This sentence was removed later.",
+   "marked_text": null,
+   "pdf_context": "",
+   "line_hint": 40,
+   "span": null,
+   "match": "gone",
+   "category": "physics",
+   "sentence_tex": "Purple elephants dance quietly on the superconducting moon of a distant planet tonight.",
+   "summary": "Gone.",
+   "addressed_guess": "yes",
+   "addressed_reason": "Synthetic.",
+   "image": null,
+   "thread": []
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+\chapter{Measurement Methods}
+\label{ch:methods}
+% Synthetic chapter for tests. All statements, names and keys are invented.
+
+A heater line on one side of the bridge injects a known power into the sample.
+A sensor line on the other side records the temperature rise with a resistive thermometer.
+The bridge itself is the only thermal link between the two lines in vacuum.
+The measured signal then depends on the heat accumulated by the individual suspended layers.
+The conductance follows from the ratio of heater power and temperature difference~\cite{Castellan2013}.
+Radiation losses are small below \qty{100}{\kelvin} and are corrected with a model.
+The local deformation is described by a displacement $\mathbf{u}$. This displacement often dominates the strain budget.
+Contact resistances between the lines and the flake add a series term~\cite{Abara2020}.
+This term is measured separately on bridges of different length.
+
+\section{Thermometry}
+\label{sec:thermo}
+Resistive thermometers are calibrated against a reference sensor in the same cryostat.
+The calibration is repeated after every cooldown to catch drifts of the sensor.
+A lock-in amplifier reads the sensor at a modulation frequency of a few hertz~\cite{Lomax2019}.
+The second harmonic of the sensor voltage gives the temperature oscillation of the line.
+Noise in the thermometer limits the smallest detectable temperature difference.
+Averaging over many periods reduces this noise at the cost of measurement time.
+
+\section{Data analysis}
+\label{sec:analysis}
+A least-squares fit of the conductance against length separates intrinsic and contact terms.
+The fit uses at least four bridge lengths per sample~\cite{Feyza2021}.
+Outliers are rejected when their residual exceeds three standard deviations.
+Uncertainties are propagated from the calibration to the final conductance.
+The analysis is the same for monolayers and bilayers.
+Results for all samples are summarised in the next chapter.
