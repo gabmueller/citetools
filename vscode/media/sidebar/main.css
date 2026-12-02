@@ -1,0 +1,122 @@
+/* Sidebar webview styles (feature B). Colours come from the VS Code theme (--vscode-* variables). */
+:root {
+  --fg: var(--vscode-foreground);
+  --muted: var(--vscode-descriptionForeground);
+  --border: var(--vscode-panel-border, var(--vscode-widget-border, rgba(128, 128, 128, .35)));
+  --surface: var(--vscode-editor-background);
+  --surface-2: var(--vscode-badge-background);
+  --accent: var(--vscode-focusBorder);
+  --link: var(--vscode-textLink-foreground);
+  --ok: var(--vscode-testing-iconPassed, #2e8b57);
+  --warn: var(--vscode-editorWarning-foreground, #c47a12);
+  --bad: var(--vscode-errorForeground, #c0392b);
+  --teal: var(--vscode-charts-blue, #13857f);
+  --purple: var(--vscode-charts-purple, #7b4fc9);
+  --span-hl: var(--vscode-editor-findMatchHighlightBackground, rgba(232, 170, 20, .32));
+  --quote-bar: var(--vscode-textBlockQuote-border, #d8c27a);
+  --quote-bg: var(--vscode-textBlockQuote-background, transparent);
+}
+body { padding: 0 8px 12px; color: var(--fg); background: var(--vscode-sideBar-background, transparent); font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); }
+#root:focus { outline: none; }
+.empty { color: var(--muted); padding: 20px 4px; text-align: center; }
+.muted { color: var(--muted); }
+.small { font-size: 11px; }
+
+/* sentence head */
+.sent-head { position: sticky; top: 0; z-index: 3; background: var(--vscode-sideBar-background, var(--surface));
+  padding: 6px 0 8px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+.sent-meta { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+.sent-meta .sec { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.sent-text { line-height: 1.5; max-height: 9.5em; overflow-y: auto; }
+.sent-text mark { background: var(--span-hl); color: inherit; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.sent-text mark.hot { outline: 2px solid var(--warn); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.chip { font: 11px var(--vscode-editor-font-family); color: var(--ok); border: 1px solid var(--ok); border-radius: 4px; padding: 0 4px; }
+.chip.unknown { color: var(--bad); border-color: var(--bad); }
+
+/* boxes */
+.box { border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; margin-bottom: 8px; font-size: 12px; }
+.box .lbl { font-size: 10px; font-weight: 650; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); margin-right: 6px; }
+.box.review { border-left: 3px solid var(--warn); }
+.box.review.nocite { border-left-color: var(--border); }
+.box.note { border-left: 3px solid var(--teal); }
+.box.cmt { border-left: 3px solid var(--purple); }
+.st-b { font-size: 10px; color: var(--muted); }
+.reply { margin-top: 4px; padding: 4px 6px; border-radius: 4px; background: var(--vscode-textCodeBlock-background); }
+
+/* buttons */
+.btn { font: inherit; font-size: 12px; color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground);
+  border: 1px solid var(--vscode-button-border, transparent); border-radius: 3px; padding: 2px 8px; cursor: pointer; }
+.btn:hover:not(:disabled) { background: var(--vscode-button-secondaryHoverBackground); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.primary, .btn.cite { color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
+.btn.primary:hover:not(:disabled), .btn.cite:hover { background: var(--vscode-button-hoverBackground); }
+.btn.ghost { background: transparent; color: var(--link); border-color: transparent; }
+.btn.sm { font-size: 11px; padding: 1px 6px; }
+.btn.on { outline: 1px solid var(--accent); }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* toolbar + groups */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0 10px; }
+.toolbar .stats { font-size: 11px; color: var(--muted); margin-right: auto; }
+.group { margin-bottom: 12px; }
+.group-h { display: flex; align-items: baseline; gap: 6px; margin: 0 0 6px; font-size: 11px; color: var(--muted); flex-wrap: wrap;
+  position: sticky; top: var(--sent-h, 0px); z-index: 2; background: var(--vscode-sideBar-background, var(--surface)); padding: 3px 0; }
+.group-h .gh-btn, .group-h .gh-hint { margin-left: auto; align-self: center; }
+.group-h .gh-hint { font-style: italic; }
+.group-h .span-t { color: var(--fg); font-weight: 600; background: var(--span-hl); padding: 0 4px; border-radius: 3px; }
+.group-h .role { font-style: italic; }
+.more { font-size: 11px; margin: 2px 0 6px; }
+
+/* cards */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; }
+.card.focused { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.card.st-cited { border-left: 3px solid var(--ok); }
+.card.st-skipped, .card.st-rejected { opacity: .6; }
+.card.sel-on { border-color: var(--teal); }
+.c-head { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.c-head input[type=checkbox] { margin: 0 2px 0 0; }
+.selno { font: 600 10px var(--vscode-editor-font-family); color: var(--teal); }
+.key { font: 600 12px var(--vscode-editor-font-family); }
+.b { font-size: 10px; line-height: 15px; padding: 0 5px; border-radius: 7px; white-space: nowrap;
+  background: var(--vscode-badge-background); color: var(--vscode-badge-foreground); }
+.b.bib-yes { background: transparent; color: var(--ok); border: 1px solid var(--ok); }
+.b.bib-no { background: transparent; color: var(--warn); border: 1px solid var(--warn); }
+.b.bib-staged { background: transparent; color: var(--teal); border: 1px solid var(--teal); }
+.b.ph { background: transparent; color: var(--bad); border: 1px solid var(--bad); }
+/* verdict badges: outlined in the verdict colour (readable on any theme) */
+.b[class*=" v-"] { background: transparent; color: var(--muted); border: 1px solid currentColor; }
+.b.v-supports { color: var(--ok); }
+.b.v-review, .b.v-example { color: var(--link); }
+.b.v-background, .b.v-method { color: var(--purple); }
+.b.v-qualifies, .b.v-differs { color: var(--warn); }
+.b.v-contradicts { color: var(--bad); }
+.b.src { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+.b.rec { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+.b.conf-high { font-weight: 700; }
+.c-status { margin-left: auto; font-size: 11px; font-weight: 600; }
+.c-status.cited { color: var(--ok); }
+.c-status.skipped, .c-status.rejected { color: var(--muted); }
+.c-title { margin-top: 3px; font-weight: 600; line-height: 1.35; }
+.c-meta { font-size: 11px; color: var(--muted); }
+.c-reason { margin-top: 3px; font-size: 12px; }
+.c-quote { margin: 5px 0 2px; padding: 4px 8px; border-left: 3px solid var(--quote-bar); background: var(--quote-bg);
+  font-family: Georgia, "Times New Roman", serif; font-size: 12.5px; }
+.c-quote .pg { display: block; font-family: var(--vscode-font-family); font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+.card:not(.focused) .c-reason { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card:not(.focused) .c-quote .qt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.card.compact:not(.focused) .c-quote, .card.compact:not(.focused) .c-reason { display: none; }
+.c-links { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; margin-top: 3px; }
+.c-notes { margin-top: 4px; }
+.unote { font-size: 12px; border-left: 3px solid var(--teal); padding: 2px 6px; margin-top: 3px; }
+.c-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+
+/* selection box */
+.box.sel-live { border-left: 3px solid var(--accent); }
+.sel-live .sl-head { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.sel-live .sl-text { font-weight: 600; background: var(--span-hl); padding: 0 4px; border-radius: 3px; flex: 1; min-width: 0; }
+.sel-live .sl-status { font-size: 11px; color: var(--muted); margin: 4px 0 6px; }
+.sel-live .sl-status.bad { color: var(--bad); }
+.passage { font-size: 12px; margin-top: 3px; padding: 3px 6px; border-left: 3px solid var(--quote-bar); }
+.passage .pg { color: var(--muted); font-size: 10.5px; }

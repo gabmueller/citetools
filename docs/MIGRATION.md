@@ -20,6 +20,8 @@ thesis details written into the code. This guide maps that layout onto **this re
 | `citeditor/citeditor/`, `static/`, `tests/`, `run.sh`, `README.md`, `SPEC.md` | `~/citetools/citeditor/` |
 | `citeditor/data/` (sqlite, `user_state.json`, `ideas/`, `feedback/`, backups, caches) | **stays** → `paths.citeditor_data` |
 | `citeditor/skill/SKILL.md` (symlinked as `.claude/skills/citeditor`) | `~/citetools/skills/citeditor/SKILL.md` |
+| `citeditor-vscode/` (VS Code extension) | `~/citetools/vscode/` (rebuild the `.vsix` there: `npm ci && npm run install:server`) |
+| extension settings `citeditor.citeditorDir`, `texRoot`, `bib` with the thesis paths as defaults | `citeditor.citetoolsDir` (the clone) + `citeditor.config` (your `citetools.toml`); `texRoot`, `bib`, `db`, `pdfDir` default to the config's paths |
 | hard-coded in `lib.py`: thesis path, `CHAPTERS`, default chapter, `.env` paths, time zone | config: `paths.thesis`, `[chapters.N]`, `refengine.default_chapter`, `paths.env_files`, `thesis.timezone` |
 | hard-coded own papers (keys, local PDFs, version report) | `[own_papers]` keys, `local_pdfs`, `version_report_keys`, `section` |
 | hard-coded per-paper BibTeX fixes in `s9c_bib.py` | `[bib_fixes]` table in the config or `bib_fixes.json` (`paths.bib_fixes`) |
@@ -105,6 +107,10 @@ thesis details written into the code. This guide maps that layout onto **this re
 5. Start the editor from the new place: `~/citetools/citeditor/run.sh`. It reads the same `citeditor.sqlite` and
    `user_state.json`, so statuses, notes and comments carry over.
 
+   VS Code extension: install the `.vsix` built from `~/citetools/vscode` and set `citeditor.citetoolsDir` and
+   `citeditor.config` (user or remote settings). Remove old `citeditor.citeditorDir` / `uvArgs` overrides: the server
+   now runs with `uv run` in the citetools project.
+
 6. Once everything works, remove the old code from the notes repository (keep `data/`, `out/`, topics, seed lists,
    resume notes, `citeditor/data/`) and update that repository's `.gitignore` if it relied on the old paths.
 
@@ -119,3 +125,6 @@ thesis details written into the code. This guide maps that layout onto **this re
 - One uv project at the repository root (Python 3.12, `.python-version`); citeditor no longer runs with
   `uv run --no-project --with …`. `s9b_pdf.py` needs `uv run --extra report`.
 - `citeditor` reads the chapter list from the config instead of parsing `refengine/lib.py`.
+- The VS Code extension has no machine-specific defaults; its integration tests run on the synthetic thesis of the
+  Python tests instead of a copy of the real thesis, so the old screenshots with thesis text are not part of the
+  repository (`npm run test:suite -- screenshots` makes new ones from the synthetic data).

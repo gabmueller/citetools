@@ -12,6 +12,9 @@ Two local tools that help find, check and insert citations in a LaTeX thesis:
   suggestions of the review, the engine shortlist, your own reference-idea files and live retrieval for new sentences,
   inserts `\cite{…}` where you click, keeps the bibliography complete on save, and tracks supervisor feedback and
   questions for Claude.
+- **citeditor for VS Code** (`vscode/`) is the same workflow inside VS Code's own editor: gutter marks, a suggestions
+  side bar, hovers and diagnostics on `\cite` keys, bib sync on save, the refengine PDFs in a built-in viewer tab. It
+  starts the citeditor server itself and reads the same config file (`vscode/README.md`).
 
 Nothing here is specific to one thesis: paths, chapters, prompts and per-paper fixes come from one config file.
 
@@ -75,6 +78,7 @@ REFENGINE_CHAPTER=1 uv run python workflow_args.py --tag ch1final --groups '[[3,
 REFENGINE_CHAPTER=1 uv run python s9_report.py ch1final
 
 cd ../citeditor && ./run.sh                      # editor on http://127.0.0.1:8765
+cd ../vscode && npm ci && npm run package        # optional: VS Code extension (.vsix), see vscode/README.md
 ```
 
 See `refengine/README.md`, `skills/refengine/SKILL.md` (stages, options, lessons learned) and
@@ -112,6 +116,7 @@ citetools.example.toml     config template
 pyproject.toml, uv.lock    one uv project for both tools
 refengine/                 pipeline scripts, workflows/review.js, workflows/prompts/, tests/t_jevk5.py (ollama smoke test)
 citeditor/                 citeditor package, static/ (vendored CodeMirror 5), tests/ (synthetic fixtures), run.sh
+vscode/                    VS Code extension for citeditor (TypeScript; src/, media/, test/)
 skills/                    Claude Code skills (symlink into .claude/skills/ of your workspace)
 examples/                  made-up topics, seed list and bib-fix files showing the formats
 docs/MIGRATION.md          from an in-repo setup to tool repo + content repo
@@ -124,7 +129,15 @@ uv run pytest                                                   # citeditor test
 uv run --extra e2e playwright install chromium                  # once, for the browser tests
 uv run --extra e2e pytest citeditor/tests/test_e2e.py
 uv run python refengine/tests/t_jevk5.py                        # needs ollama with the models
+
+cd vscode && npm ci
+npm run unit                                                    # extension unit tests (plain node)
+npm run test:webview                                            # suggestions webview in headless Chromium
+npm test                                                        # VS Code integration suites (downloads VS Code once)
 ```
+
+The extension tests use the same synthetic thesis and pool (`citeditor/tests/synth.py workspace <dir>` builds a
+standalone copy with its own `citetools.toml`).
 
 ## License
 

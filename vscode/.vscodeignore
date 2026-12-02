@@ -1,0 +1,13 @@
+**
+!package.json
+!README.md
+!dist/extension.js
+!media/icon.svg
+!media/marks/*.svg
+!media/sidebar/*.js
+!media/sidebar/*.css
+!media/pdfjs/*.mjs
+!media/pdfjs/*.css
+!media/pdfviewer/*.js
+!media/pdfviewer/*.css
+!media/icon.png

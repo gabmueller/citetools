@@ -1,0 +1,398 @@
+{
+  "name": "citeditor-vscode",
+  "displayName": "citeditor",
+  "icon": "media/icon.png",
+  "description": "Citation suggestions for a LaTeX thesis inside VS Code (client for the citetools citeditor server).",
+  "version": "0.2.0",
+  "publisher": "local",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onLanguage:latex",
+    "workspaceContains:**/*.tex"
+  ],
+  "main": "./dist/extension.js",
+  "extensionKind": [
+    "workspace"
+  ],
+  "contributes": {
+    "configuration": {
+      "title": "citeditor",
+      "properties": {
+        "citeditor.citetoolsDir": {
+          "type": "string",
+          "default": "",
+          "description": "Your citetools clone (the folder with citeditor/, refengine/ and citetools_config.py). The server is started in <citetoolsDir>/citeditor with uv. Empty = the citetools checkout this extension is run from (development); set it when the extension is installed from a .vsix. ${workspaceFolder} and ~ are expanded.",
+          "scope": "machine-overridable"
+        },
+        "citeditor.config": {
+          "type": "string",
+          "default": "",
+          "description": "The citetools config (citetools.toml) with your thesis paths. Empty = $CITETOOLS_CONFIG, else citetools.toml in a workspace folder, else <citetoolsDir>/citetools.toml. texRoot, bib, db and pdfDir default to the paths in this file; the server gets it as CITETOOLS_CONFIG. ${workspaceFolder} and ~ are expanded.",
+          "scope": "machine-overridable"
+        },
+        "citeditor.texRoot": {
+          "type": "string",
+          "default": "",
+          "description": "Directory with the chapter .tex files (the server's --tex-root). Empty = <paths.thesis>/<paths.chapters_dir> from the citetools config. ${workspaceFolder} and ~ are expanded. The extension only starts its server in a window that works on the thesis (a workspace folder is, contains or lies inside the parent folder of texRoot, or a file there is opened); other LaTeX projects are left alone.",
+          "scope": "machine-overridable"
+        },
+        "citeditor.bib": {
+          "type": "string",
+          "default": "",
+          "description": "The thesis references.bib (the server's --bib). Empty = <paths.thesis>/<paths.bib> from the citetools config. ${workspaceFolder} and ~ are expanded.",
+          "scope": "machine-overridable"
+        },
+        "citeditor.db": {
+          "type": "string",
+          "default": "",
+          "description": "SQLite database (the server's --db). Empty = <paths.citeditor_data>/citeditor.sqlite from the citetools config.",
+          "scope": "machine-overridable"
+        },
+        "citeditor.port": {
+          "type": "number",
+          "default": 0,
+          "description": "Server port. 0 = pick a free port."
+        },
+        "citeditor.live": {
+          "type": "boolean",
+          "default": true,
+          "description": "Background live retrieval (index + ollama). Off = --no-live."
+        },
+        "citeditor.uvPath": {
+          "type": "string",
+          "default": "uv",
+          "description": "uv executable. 'uv' is looked up on PATH and in /opt/homebrew/bin, /usr/local/bin, ~/.local/bin, ~/.cargo/bin.",
+          "scope": "machine-overridable"
+        },
+        "citeditor.uvArgs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "run"
+          ],
+          "description": "Arguments for uv before 'python -m citeditor ...' (run in <citetoolsDir>/citeditor, so 'run' uses the citetools uv project).",
+          "scope": "machine-overridable"
+        },
+        "citeditor.env": {
+          "type": "object",
+          "default": {},
+          "description": "Extra environment variables for the server (e.g. {\"CITEDITOR_BIB_OFFLINE\": \"1\"}).",
+          "scope": "machine-overridable"
+        },
+        "citeditor.startTimeout": {
+          "type": "number",
+          "default": 120,
+          "description": "Seconds to wait for the server to answer /api/state."
+        },
+        "citeditor.pollInterval": {
+          "type": "number",
+          "default": 3000,
+          "description": "Milliseconds between /api/state polls (version changes trigger refreshes)."
+        },
+        "citeditor.pdfViewer": {
+          "type": "string",
+          "enum": [
+            "builtin",
+            "latex-workshop",
+            "browser"
+          ],
+          "default": "builtin",
+          "enumDescriptions": [
+            "Built-in viewer tab: opens at the quote's page and highlights the quote",
+            "LaTeX Workshop's PDF viewer (no page jump)",
+            "Browser, served by the citeditor server"
+          ],
+          "description": "How PDF links (sidebar, hover) open."
+        },
+        "citeditor.pdfDir": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "description": "Folder with the refengine PDFs (<key>.pdf). Empty = <paths.refengine_data>/pdf from the citetools config."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "citeditor.restartServer",
+        "title": "Restart Server",
+        "category": "citeditor"
+      },
+      {
+        "command": "citeditor.stopServer",
+        "title": "Stop Server",
+        "category": "citeditor"
+      },
+      {
+        "command": "citeditor.showOutput",
+        "title": "Show Server Log",
+        "category": "citeditor"
+      },
+      {
+        "command": "citeditor.reimport",
+        "title": "Re-import Suggestions",
+        "category": "citeditor",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "citeditor.refreshDocument",
+        "title": "Re-segment Current Document",
+        "category": "citeditor"
+      },
+      {
+        "command": "citeditor.nextSentence",
+        "title": "Next Sentence",
+        "category": "citeditor"
+      },
+      {
+        "command": "citeditor.prevSentence",
+        "title": "Previous Sentence",
+        "category": "citeditor"
+      },
+      {
+        "command": "citeditor.nextOpenSentence",
+        "title": "Next Sentence with Open Suggestions",
+        "category": "citeditor"
+      },
+      {
+        "command": "citeditor.focusSuggestions",
+        "title": "Focus Suggestions Panel",
+        "category": "citeditor"
+      },
+      {
+        "command": "citeditor.nextCard",
+        "title": "Next Suggestion Card",
+        "category": "citeditor"
+      },
+      {
+        "command": "citeditor.prevCard",
+        "title": "Previous Suggestion Card",
+        "category": "citeditor"
+      },
+      {
+        "command": "citeditor.citeFocusedAtEnd",
+        "title": "Cite Focused Card at End of Sentence",
+        "category": "citeditor"
+      },
+      {
+        "command": "citeditor.citeSelectedAtCursor",
+        "title": "Cite Selected Cards at Cursor",
+        "category": "citeditor"
+      },
+      {
+        "command": "citeditor.skipCard",
+        "title": "Skip Focused Card",
+        "category": "citeditor"
+      },
+      {
+        "command": "citeditor.rejectCard",
+        "title": "Reject Focused Card",
+        "category": "citeditor"
+      },
+      {
+        "command": "citeditor.toggleSelectCard",
+        "title": "Tick/Untick Focused Card",
+        "category": "citeditor"
+      },
+      {
+        "command": "citeditor.showOrphaned",
+        "title": "Show Orphaned Suggestions",
+        "category": "citeditor"
+      },
+      {
+        "command": "citeditor.showBibEntry",
+        "title": "Show BibTeX Entry",
+        "category": "citeditor"
+      },
+      {
+        "command": "citeditor.refreshDiagnostics",
+        "title": "Refresh Citation Diagnostics",
+        "category": "citeditor"
+      },
+      {
+        "command": "citeditor.searchPool",
+        "title": "Search Reference Pool",
+        "category": "citeditor",
+        "icon": "$(search)"
+      },
+      {
+        "command": "citeditor.analyseSelection",
+        "title": "Find References for Selection",
+        "category": "citeditor"
+      },
+      {
+        "command": "citeditor.pasteBibtex",
+        "title": "Add BibTeX by Paste",
+        "category": "citeditor",
+        "icon": "$(add)"
+      },
+      {
+        "command": "citeditor.addMissingBib",
+        "title": "Add Missing Bib Entries for Current File",
+        "category": "citeditor"
+      },
+      {
+        "command": "citeditor.openPdf",
+        "title": "Open PDF of a paper",
+        "category": "citeditor"
+      }
+    ],
+    "viewsContainers": {
+      "secondarySidebar": [
+        {
+          "id": "citeditor",
+          "title": "citeditor",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "citeditor": [
+        {
+          "type": "webview",
+          "id": "citeditor.suggestions",
+          "name": "Suggestions"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "citeditor.searchPool",
+          "when": "view == citeditor.suggestions",
+          "group": "navigation@1"
+        },
+        {
+          "command": "citeditor.pasteBibtex",
+          "when": "view == citeditor.suggestions",
+          "group": "navigation@2"
+        },
+        {
+          "command": "citeditor.reimport",
+          "when": "view == citeditor.suggestions",
+          "group": "navigation@3"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "citeditor.analyseSelection",
+          "when": "editorLangId == latex && editorHasSelection && citeditor.serverReady",
+          "group": "citeditor@1"
+        },
+        {
+          "command": "citeditor.searchPool",
+          "when": "editorLangId == latex && citeditor.serverReady",
+          "group": "citeditor@2"
+        },
+        {
+          "command": "citeditor.showBibEntry",
+          "when": "editorLangId == latex && citeditor.serverReady",
+          "group": "citeditor@3"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "citeditor.nextCard",
+          "when": "citeditor.serverReady"
+        },
+        {
+          "command": "citeditor.prevCard",
+          "when": "citeditor.serverReady"
+        },
+        {
+          "command": "citeditor.citeFocusedAtEnd",
+          "when": "citeditor.serverReady"
+        },
+        {
+          "command": "citeditor.citeSelectedAtCursor",
+          "when": "citeditor.serverReady"
+        },
+        {
+          "command": "citeditor.skipCard",
+          "when": "citeditor.serverReady"
+        },
+        {
+          "command": "citeditor.rejectCard",
+          "when": "citeditor.serverReady"
+        },
+        {
+          "command": "citeditor.toggleSelectCard",
+          "when": "citeditor.serverReady"
+        },
+        {
+          "command": "citeditor.openPdf",
+          "when": "false"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "citeditor.nextCard",
+        "key": "alt+down",
+        "when": "editorTextFocus && editorLangId == latex && citeditor.serverReady && !suggestWidgetVisible"
+      },
+      {
+        "command": "citeditor.prevCard",
+        "key": "alt+up",
+        "when": "editorTextFocus && editorLangId == latex && citeditor.serverReady && !suggestWidgetVisible"
+      },
+      {
+        "command": "citeditor.nextSentence",
+        "key": "shift+alt+down",
+        "when": "editorTextFocus && editorLangId == latex && citeditor.serverReady"
+      },
+      {
+        "command": "citeditor.prevSentence",
+        "key": "shift+alt+up",
+        "when": "editorTextFocus && editorLangId == latex && citeditor.serverReady"
+      },
+      {
+        "command": "citeditor.citeFocusedAtEnd",
+        "key": "alt+enter",
+        "when": "editorTextFocus && editorLangId == latex && citeditor.serverReady"
+      },
+      {
+        "command": "citeditor.citeSelectedAtCursor",
+        "key": "shift+alt+enter",
+        "when": "editorTextFocus && editorLangId == latex && citeditor.serverReady"
+      },
+      {
+        "command": "citeditor.searchPool",
+        "key": "ctrl+alt+f",
+        "mac": "cmd+alt+f",
+        "when": "editorLangId == latex && citeditor.serverReady"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node esbuild.mjs && tsc -p .",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc -p . --noEmit",
+    "unit": "npm run build && mocha --ui tdd --timeout 20000 'out/test/unit/**/*.test.js'",
+    "test:webview": "tsc -p . && uv run --no-project --python 3.12 --with pytest --with playwright==1.65.3 python -m pytest -q -p no:cacheprovider test/webview",
+    "test": "node esbuild.mjs && (tsc -p . || echo 'tsc reported type errors (out/ still emitted)') && node out/test/runTest.js",
+    "test:suite": "node esbuild.mjs && (tsc -p . || echo 'tsc reported type errors (out/ still emitted)') && node out/test/runTest.js --suite",
+    "package": "npm run build && vsce package --no-dependencies --allow-missing-repository --skip-license -o citeditor-vscode.vsix",
+    "install:server": "npm run package && sh scripts/install-server.sh"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^22.10.0",
+    "@types/vscode": "~1.100.0",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^3.6.0",
+    "esbuild": "^0.25.0",
+    "mocha": "^11.1.0",
+    "pdfjs-dist": "^4.10.38",
+    "typescript": "~5.9.0"
+  }
+}

@@ -1,0 +1,19 @@
+body { margin: 0; padding: 0 0 40px; background: var(--vscode-editor-background); color: var(--vscode-foreground);
+  font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); }
+#bar { position: sticky; top: 0; z-index: 5; display: flex; gap: 6px; align-items: center; padding: 4px 8px;
+  background: var(--vscode-editorWidget-background, var(--vscode-editor-background));
+  border-bottom: 1px solid var(--vscode-widget-border, var(--vscode-panel-border)); }
+#bar #title { font-weight: 600; }
+#bar #pageinfo { flex: 1; color: var(--vscode-descriptionForeground); }
+#bar button { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground);
+  border: none; border-radius: 3px; padding: 2px 8px; cursor: pointer; }
+#bar button:hover { background: var(--vscode-button-secondaryHoverBackground); }
+#bar #hlNext { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+#msg:empty { display: none; }
+#msg { padding: 6px 10px; color: var(--vscode-descriptionForeground); }
+#pages { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 10px; }
+.page { position: relative; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+.page canvas { display: block; }
+/* quote highlight on the text layer (spans are transparent text over the canvas) */
+.textLayer .hl { background: rgba(255, 200, 0, .45); border-radius: 2px; }
+.textLayer { opacity: 1; }
