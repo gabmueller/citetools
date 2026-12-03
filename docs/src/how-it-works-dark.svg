@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="250" viewBox="0 0 1000 250">
+<defs>
+<linearGradient id="t0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
+<linearGradient id="t1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#818cf8"/><stop offset="1" stop-color="#4f46e5"/></linearGradient>
+<linearGradient id="t2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c084fc"/><stop offset="1" stop-color="#7c3aed"/></linearGradient>
+<linearGradient id="t3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbbf24"/><stop offset="1" stop-color="#ea580c"/></linearGradient>
+<filter id="s" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#1e293b" flood-opacity=".5"/></filter></defs>
+<path d="M187 80H307" stroke="#334155" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9"/>
+<path d="M301 72l9 8-9 8" fill="none" stroke="#334155" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M437 80H557" stroke="#334155" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9"/>
+<path d="M551 72l9 8-9 8" fill="none" stroke="#334155" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M687 80H807" stroke="#334155" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9"/>
+<path d="M801 72l9 8-9 8" fill="none" stroke="#334155" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<g filter="url(#s)"><rect x="81" y="36" width="88" height="88" rx="24" fill="url(#t0)"/></g>
+<g transform="translate(125 80)" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M-17-24h20l12 12v32h-32z"/><path d="M3-24v12h12"/><path d="M-9-2h16M-9 8h16"/><path d="M15-4h4v28h-24v-6" opacity=".75"/></g>
+<text x="125" y="180" text-anchor="middle" fill="#f1f5f9" font-family="Inter,'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" font-size="34" font-weight="750" letter-spacing="-.5">Drop</text>
+<text x="125" y="214" text-anchor="middle" fill="#94a3b8" font-family="Inter,'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" font-size="21" font-weight="500">your text + PDFs</text>
+<g filter="url(#s)"><rect x="331" y="36" width="88" height="88" rx="24" fill="url(#t1)"/></g>
+<g transform="translate(375 80)" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M-24-14h18M-24 0h14M-24 14h18"/><path d="M-2 0h6M1-4l4 4-4 4" opacity=".8"/><circle cx="14" cy="-14" r="3.6" fill="#ffffff" stroke="none"/><circle cx="24" cy="-14" r="3.6" fill="#ffffff" stroke="none"/><circle cx="14" cy="0" r="3.6" fill="#ffffff" stroke="none"/><circle cx="24" cy="0" r="3.6" fill="#ffffff" stroke="none"/><circle cx="14" cy="14" r="3.6" fill="#ffffff" stroke="none"/><circle cx="24" cy="14" r="3.6" fill="#ffffff" stroke="none"/></g>
+<text x="375" y="180" text-anchor="middle" fill="#f1f5f9" font-family="Inter,'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" font-size="34" font-weight="750" letter-spacing="-.5">Embed</text>
+<text x="375" y="214" text-anchor="middle" fill="#94a3b8" font-family="Inter,'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" font-size="21" font-weight="500">passages → vectors</text>
+<g filter="url(#s)"><rect x="581" y="36" width="88" height="88" rx="24" fill="url(#t2)"/></g>
+<g transform="translate(625 80)" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="-4" cy="-4" r="15"/><path d="M7 7l14 14"/><path d="M-11-6h14M-11 1h10" stroke-width="3.2" opacity=".85"/></g>
+<text x="625" y="180" text-anchor="middle" fill="#f1f5f9" font-family="Inter,'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" font-size="34" font-weight="750" letter-spacing="-.5">Retrieve</text>
+<text x="625" y="214" text-anchor="middle" fill="#94a3b8" font-family="Inter,'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" font-size="21" font-weight="500">search per sentence</text>
+<g filter="url(#s)"><rect x="831" y="36" width="88" height="88" rx="24" fill="url(#t3)"/></g>
+<g transform="translate(875 80)" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><g fill="#ffffff" stroke="none"><circle cx="-11" cy="-8" r="8"/><circle cx="11" cy="-8" r="8"/></g><g stroke-width="5.5"><path d="M-3-8c0 11-4 18-13 22"/><path d="M19-8c0 11-4 18-13 22"/></g></g>
+<text x="875" y="180" text-anchor="middle" fill="#f1f5f9" font-family="Inter,'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" font-size="34" font-weight="750" letter-spacing="-.5">Cite</text>
+<text x="875" y="214" text-anchor="middle" fill="#94a3b8" font-family="Inter,'Segoe UI',system-ui,-apple-system,Helvetica,Arial,sans-serif" font-size="21" font-weight="500">quotes checked</text>
+</svg>
