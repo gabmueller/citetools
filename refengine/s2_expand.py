@@ -4,10 +4,11 @@ selection of the working pool (~2000 papers).
 Steps (each resumable):
   fetch   - fetch referenced works of all seeds and citing works of core seeds into table `cand`
   score   - relevance score for seeds + candidates: dense (qwen3-embedding vs chapter paragraphs and topic
-            profiles), lexical (TF-IDF) and graph (number of links to seeds, own papers weighted x3)
+            profiles), lexical (TF-IDF) and graph (number of links to seeds, own and dropped papers weighted x3);
+            --no-embed: lexical + graph only (no ollama)
   select  - core seeds (own, refs of own, thesis bib, memory) always; then the rest by score up to --target
 
-usage: python s2_expand.py fetch|score|select|all [--target 2000]
+usage: python s2_expand.py fetch|score|select|all [--target 2000] [--no-embed]
 """
 import argparse
 import json
@@ -21,7 +22,7 @@ import numpy as np
 
 from lib import CFG, CH, DATA, TOPICS, UA, S2, Http, OpenAlex, db, log, oa_to_record, s2_to_record, upsert
 
-CORE_ORIGINS = ("own:", "ref_of_own:", "thesis_bib", "memory")
+CORE_ORIGINS = ("own:", "ref_of_own:", "thesis_bib", "memory", "dropped")  # dropped = PDFs the user supplied
 BAD_TYPES = {"erratum", "paratext", "dataset", "editorial", "letter", "retraction", "peer-review", "grant", "other",
              "supplementary-materials", "component", "reference-entry", "standard"}
 # OpenAlex search filter applied to citing works of highly cited seeds (config: refengine.topic_search; "" = none)
@@ -46,7 +47,7 @@ def is_core(origins: str) -> bool:
 
 
 def link_weight(origins: str) -> float:
-    return 3.0 if any(o.startswith("own:") for o in origins.split("|")) else 1.0
+    return 3.0 if any(o.startswith(("own:", "dropped")) for o in origins.split("|")) else 1.0
 
 
 # --------------------------------------------------------------------------- fetch
@@ -254,9 +255,9 @@ def fetch_oc(con, workers=4):
 
 
 # --------------------------------------------------------------------------- score
-def chapter_paragraphs():
+def chapter_paragraphs(path=None):
     from lib import chapter_tex
-    tex = chapter_tex().read_text()
+    tex = (path or chapter_tex()).read_text()
     lines = [l for l in tex.splitlines() if not l.lstrip().startswith("%")]
     text = "\n".join(lines)
     text = re.sub(r"\\begin\{align\}.*?\\end\{align\}", " ", text, flags=re.S)
@@ -294,11 +295,21 @@ def rank01(x):
     return order / max(len(x) - 1, 1)
 
 
-def score(con):
+def all_chapter_paragraphs():
+    from lib import CHAPTERS, CHAPTERS_DIR
+    out = []
+    for f, _ in CHAPTERS.values():
+        if CHAPTERS_DIR and (CHAPTERS_DIR / f).exists():
+            out += chapter_paragraphs(CHAPTERS_DIR / f)
+    return out
+
+
+def score(con, no_embed=False):
     from sklearn.feature_extraction.text import TfidfVectorizer
     con.executescript(CAND_SCHEMA)
     topics = json.load(open(TOPICS))["topics"]
-    targets = chapter_paragraphs() + [t["profile"] for t in topics.values()]
+    paras = all_chapter_paragraphs() if CFG.get("refengine.score_all_chapters") else chapter_paragraphs()
+    targets = paras + [t["profile"] for t in topics.values() if t.get("profile")]
     items = []  # (kind, id, text, w_links, type)
     for r in seed_rows(con):
         items.append(("p", r["id"], f"{r['title']}. {r['abstract'] or ''}", None, r["type"]))
@@ -312,12 +323,16 @@ def score(con):
     Xi, Xt = X[:len(texts)], X[len(texts):]
     lex = (Xi @ Xt.T).toarray()
     lex = 0.5 * lex.max(1) + 0.5 * np.sort(lex, 1)[:, -3:].mean(1)
-    tvec = embed_cached(con, [f"target:{i}:{hash(t)}" for i, t in enumerate(targets)], targets)
-    T = np.stack(list(tvec.values()))
-    ev = embed_cached(con, [f"{k}:{i}" for k, i, _, _, _ in items], texts)
-    E = np.stack([ev[f"{k}:{i}"] for k, i, _, _, _ in items])
-    S = E @ T.T
-    dense = 0.5 * S.max(1) + 0.5 * np.sort(S, 1)[:, -3:].mean(1)
+    if no_embed:  # no embedding model: the lexical score stands in for the dense one
+        log("score: no embeddings (--no-embed); lexical + graph only", "expand")
+        dense = lex
+    else:
+        tvec = embed_cached(con, [f"target:{i}:{hash(t)}" for i, t in enumerate(targets)], targets)
+        T = np.stack(list(tvec.values()))
+        ev = embed_cached(con, [f"{k}:{i}" for k, i, _, _, _ in items], texts)
+        E = np.stack([ev[f"{k}:{i}"] for k, i, _, _, _ in items])
+        S = E @ T.T
+        dense = 0.5 * S.max(1) + 0.5 * np.sort(S, 1)[:, -3:].mean(1)
     graph = np.array([math.log1p(w) if w is not None else 0.0 for _, _, _, w, _ in items])
     sc = 0.5 * rank01(dense) + 0.25 * rank01(lex) + 0.25 * rank01(graph)
     for (k, i, _, _, typ), s, d, l in zip(items, sc, dense, lex):
@@ -424,6 +439,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("step", choices=["select_chapter", "fetch", "fetch_s2", "fetch_oc", "score", "select", "all", "all_s2", "all_oc"])
     ap.add_argument("--target", type=int, default=2000)
+    ap.add_argument("--no-embed", action="store_true", help="score without the embedding model")
     a = ap.parse_args()
     con = db()
     con.executescript(CAND_SCHEMA)
@@ -437,7 +453,7 @@ def main():
     if a.step in ("fetch_oc", "all_oc"):
         fetch_oc(con)
     if a.step in ("score", "all", "all_s2", "all_oc"):
-        score(con)
+        score(con, no_embed=a.no_embed)
     if a.step in ("select", "all", "all_s2", "all_oc"):
         select(con, a.target)
 

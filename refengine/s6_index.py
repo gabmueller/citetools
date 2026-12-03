@@ -3,7 +3,7 @@
 units: kind='claim' (LLM-condensed own claim, quote = literal sentence[s]) or kind='sent' (literal sentence).
   round 1 (default): all claims + candidate sentences;  --all: additionally every citation-free sentence.
 Dense vectors (qwen3-embedding, float16) in table `vec`; literal BM25 via SQLite FTS5 table `units_fts`.
-usage: python s6_index.py [--all] [--max-minutes M]
+usage: python s6_index.py [--all] [--max-minutes M] [--no-embed]   (--no-embed: BM25 units only, no ollama)
 """
 import argparse
 import time
@@ -51,10 +51,14 @@ def main():
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--max-minutes", type=float, default=1e9)
     ap.add_argument("--batch", type=int, default=64)
+    ap.add_argument("--no-embed", action="store_true", help="only sync the units and the BM25 index")
     a = ap.parse_args()
     t = tdb()
     t.executescript(SCHEMA)
     sync_units(t, a.all)
+    if a.no_embed:
+        log("index: --no-embed, BM25 only", "index")
+        return
     # claims first, then sentences of most relevant papers (paper order = claims_done order ~ relevance)
     todo = t.execute("SELECT u.id, u.text FROM units u LEFT JOIN vec v ON v.unit_id=u.id WHERE v.unit_id IS NULL "
                      "ORDER BY (u.kind='claim') DESC, u.paper_id").fetchall()
