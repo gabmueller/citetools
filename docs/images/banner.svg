@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f172a"/><stop offset=".55" stop-color="#1e3a8a"/><stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".85" cy=".2" r=".6">
+      <stop offset="0" stop-color="#60a5fa" stop-opacity=".35"/><stop offset="1" stop-color="#60a5fa" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#020617" flood-opacity=".55"/>
+    </filter>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.3" fill="#ffffff" fill-opacity=".07"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="300" rx="24" fill="url(#bg)"/>
+  <rect width="1200" height="300" rx="24" fill="url(#dots)"/>
+  <rect width="1200" height="300" rx="24" fill="url(#glow)"/>
+
+  <!-- icon: text lines + closing quote (the citation) -->
+  <g transform="translate(70 60)" filter="url(#sh)">
+    <rect width="180" height="180" rx="40" fill="url(#tile)"/>
+    <g stroke="#ffffff" stroke-width="12" stroke-linecap="round" opacity=".95">
+      <path d="M38 50h108"/><path d="M38 80h90"/><path d="M38 110h44"/><path d="M38 140h32"/>
+    </g>
+    <g fill="#fbbf24">
+      <circle cx="106" cy="112" r="15"/><circle cx="144" cy="112" r="15"/>
+    </g>
+    <g fill="none" stroke="#fbbf24" stroke-width="10" stroke-linecap="round">
+      <path d="M121 112c0 20-8 33-24 40"/><path d="M159 112c0 20-8 33-24 40"/>
+    </g>
+  </g>
+
+  <text x="300" y="138" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif"
+        font-size="72" font-weight="800" fill="#ffffff" letter-spacing="-1.5">citetools</text>
+  <text x="302" y="184" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif"
+        font-size="25" font-weight="500" fill="#cbd5e1">Find, check and insert citations in a LaTeX thesis.</text>
+
+  <!-- pills -->
+  <g font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="17" font-weight="600">
+    <rect x="300" y="210" width="196" height="36" rx="18" fill="#ffffff" fill-opacity=".1" stroke="#ffffff" stroke-opacity=".25"/>
+    <text x="398" y="234" text-anchor="middle" fill="#e2e8f0">literature engine</text>
+    <rect x="508" y="210" width="168" height="36" rx="18" fill="#ffffff" fill-opacity=".1" stroke="#ffffff" stroke-opacity=".25"/>
+    <text x="592" y="234" text-anchor="middle" fill="#e2e8f0">browser editor</text>
+    <rect x="688" y="210" width="196" height="36" rx="18" fill="#fbbf24" fill-opacity=".18" stroke="#fbbf24" stroke-opacity=".6"/>
+    <text x="786" y="234" text-anchor="middle" fill="#fde68a">VS Code extension</text>
+    <rect x="896" y="210" width="160" height="36" rx="18" fill="#ffffff" fill-opacity=".1" stroke="#ffffff" stroke-opacity=".25"/>
+    <text x="976" y="234" text-anchor="middle" fill="#e2e8f0">local models</text>
+  </g>
+</svg>

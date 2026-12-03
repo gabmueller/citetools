@@ -1,73 +1,169 @@
-# citetools
+<p align="center">
+  <img src="docs/images/banner.svg" alt="citetools — find, check and insert citations in a LaTeX thesis" width="100%">
+</p>
 
-Two local tools that help find, check and insert citations in a LaTeX thesis:
+<p align="center">
+  <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white">
+  <img alt="uv" src="https://img.shields.io/badge/managed%20with-uv-DE5FE9">
+  <img alt="VS Code extension" src="https://img.shields.io/badge/VS%20Code-extension-007ACC?logo=visualstudiocode&logoColor=white">
+  <img alt="local models via ollama" src="https://img.shields.io/badge/models-local%20(ollama)-111827">
+  <img alt="Claude Code" src="https://img.shields.io/badge/review-Claude%20Code-D97757">
+  <img alt="no license yet" src="https://img.shields.io/badge/license-not%20chosen%20yet-lightgrey">
+</p>
 
-- **refengine** builds a literature pool around the thesis (own papers, the thesis bibliography, topic searches, one
-  hop of the citation graph), downloads and reads the PDFs, extracts each paper's own claims with a small local model,
-  indexes everything, and matches every sentence of a chapter against the pool. A Claude review (optional, via
-  Claude Code workflows) then decides per sentence which papers support, qualify or contradict it, with literal quotes
-  that are checked mechanically against the PDF text. Output: a citation table per chapter (Markdown, HTML, CSV, PDF)
-  and BibTeX for the thesis bibliography.
-- **citeditor** is a local web editor (localhost only) for going through a chapter sentence by sentence: it shows the
-  suggestions of the review, the engine shortlist, your own reference-idea files and live retrieval for new sentences,
-  inserts `\cite{…}` where you click, keeps the bibliography complete on save, and tracks supervisor feedback and
-  questions for Claude.
-- **citeditor for VS Code** (`vscode/`) is the same workflow inside VS Code's own editor: gutter marks, a suggestions
-  side bar, hovers and diagnostics on `\cite` keys, bib sync on save, the refengine PDFs in a built-in viewer tab. It
-  starts the citeditor server itself and reads the same config file (`vscode/README.md`).
+**citetools** helps you back every sentence of a LaTeX thesis with the right references. It builds a literature pool
+around your thesis, reads the papers, proposes citations per sentence **with literal quotes checked against the PDFs**,
+and lets you insert them where you write — in the browser or directly in VS Code. Paths, chapters and prompts come
+from one config file; nothing here is specific to one thesis.
 
-Nothing here is specific to one thesis: paths, chapters, prompts and per-paper fixes come from one config file.
+<table>
+<tr>
+<td width="33%" valign="top">
 
-## Architecture
+### 🔎 refengine
+A resumable pipeline: seeds from your bibliography and topics, one hop of the citation graph, PDFs, the papers' own
+claims, a hybrid index, and a match for every chapter sentence. An optional Claude review decides *supports /
+qualifies / contradicts* per sentence and quotes the paper.
 
+</td>
+<td width="33%" valign="top">
+
+### 📝 citeditor
+A local web editor (localhost only): walk a chapter sentence by sentence, see the reviewed suggestions, select text
+for live suggestions, cite with one click, paste BibTeX. Saves automatically and keeps `references.bib` complete.
+
+</td>
+<td width="33%" valign="top">
+
+### 🧩 VS Code extension
+The same workflow in VS Code's own editor: gutter marks, a suggestions side bar, code actions, hovers and
+diagnostics on `\cite` keys, bib sync on save, and the papers in a PDF tab that opens **at the quote**.
+
+</td>
+</tr>
+</table>
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/images/vscode-overview.png" alt="VS Code: chapter, PDF tab at the quoted page with the quote highlighted, hover on a cite key, suggestions side bar" width="100%">
+  <br><sub><b>VS Code</b> — the chapter, the cited paper opened at the quote (highlighted), a hover with the reviewed quote, and the suggestions for the sentence at the cursor.</sub>
+</p>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/browser-editor.png" alt="Browser editor: sentence with span highlights and suggestion cards"><br><sub><b>Browser editor</b> — suggestions per sentence and per span, ticked cards cited together.</sub></td>
+<td width="50%"><img src="docs/images/browser-selection.png" alt="Browser editor: live suggestions for selected text"><br><sub><b>Live analysis</b> — select words and get papers for exactly that text.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/browser-paste.png" alt="Browser editor: paste BibTeX dialog"><br><sub><b>Paste BibTeX</b> — key proposal, duplicate check, cleaned entry, optional cite.</sub></td>
+<td width="50%"><img src="docs/images/vscode-dark.png" alt="VS Code dark theme with gutter marks and the suggestions side bar"><br><sub><b>VS Code, dark</b> — gutter marks per sentence, spans highlighted in the text.</sub></td>
+</tr>
+</table>
+
+<sub>All screenshots show the synthetic test thesis shipped with the tests: every statement, name and key is invented.</sub>
+
+## How it works
+
+```mermaid
+flowchart TB
+  subgraph IN["📚 Inputs"]
+    direction LR
+    TEX["chapters/*.tex"]
+    BIB["references.bib<br/>own papers"]
+    TOP["topics and seeds"]
+    API["OpenAlex · Semantic Scholar<br/>OpenCitations · arXiv"]
+  end
+
+  subgraph RE["🔎 refengine"]
+    direction LR
+    C1["<b>1–3 collect</b><br/>seeds · citation graph<br/>ranking · PDFs"]
+    C2["<b>4–6 read</b><br/>sentences · own claims<br/>dense + BM25 index"]
+    C3["<b>7–9 match and review</b><br/>per sentence · supports /<br/>qualifies · quote check"]
+    C1 --> C2 --> C3
+  end
+
+  subgraph AI["🤖 Models"]
+    direction LR
+    OL(["ollama · local<br/>embeddings · claims · judge"])
+    CL(["Claude Code<br/>review workflow · optional"])
+  end
+
+  OUT[("📦 pool · PDFs · index · citation tables")]
+
+  subgraph ED["✍️ Write"]
+    direction LR
+    CE["📝 citeditor<br/>in the browser"]
+    VS["🧩 VS Code<br/>extension"]
+    VS <-->|HTTP| CE
+  end
+
+  DONE["📄 your .tex and .bib<br/>\cite{…} inserted · missing entries added"]
+
+  IN --> RE
+  AI -.-> RE
+  RE --> OUT --> ED --> DONE
+
+  classDef stage fill:#eff6ff,stroke:#3b82f6,color:#1e3a8a
+  classDef model fill:#f5f3ff,stroke:#8b5cf6,color:#4c1d95
+  classDef out fill:#fffbeb,stroke:#f59e0b,color:#78350f
+  classDef ed fill:#ecfdf5,stroke:#10b981,color:#064e3b
+  classDef inp fill:#f8fafc,stroke:#94a3b8,color:#0f172a
+  class C1,C2,C3 stage
+  class OL,CL model
+  class OUT,DONE out
+  class CE,VS ed
+  class TEX,BIB,TOP,API inp
+  style IN fill:#ffffff,stroke:#cbd5e1
+  style RE fill:#ffffff,stroke:#93c5fd
+  style AI fill:#ffffff,stroke:#c4b5fd
+  style ED fill:#ffffff,stroke:#6ee7b7
 ```
-thesis (LaTeX, read-only)          refengine (scripts, run with uv)                              outputs
-  main.tex, chapters/*.tex ──┐
-  references.bib ────────────┼─► 1 seeds: own papers, bib, memory list, topic searches (OpenAlex, Semantic Scholar)
-  own papers .bib ───────────┘   2 expand: OpenCitations graph, relevance ranking (dense + TF-IDF + graph)
-                                  3 PDFs: arXiv, open-access links, Unpaywall, Zotero library, manual inbox
-                                  4 text: PyMuPDF sentences with page/section/citation flags
-                                  5 claims: qwen3:4b picks each paper's own claims by sentence id   (ollama)
-                                  6 index: qwen3-embedding:0.6b vectors + SQLite FTS5               (ollama)
-                                  7 match: hybrid retrieval per chapter sentence + jevk5 judge       (ollama)  ─► shortlist
-                                  8 review: Claude (Opus) per sentence group + skeptic pass          (Claude Code workflow)
-                                  9 report: quote check, tables, BibTeX                                          ─► ch<N>_citations.*
 
-citeditor (FastAPI + CodeMirror, http://127.0.0.1:8765)
-  reads the thesis chapters, the refengine pool/index/outputs and its own data dir; writes the .tex/.bib only on Save
+**While you write**, the editor closes the loop sentence by sentence:
+
+```mermaid
+flowchart LR
+  A["✍️ cursor on a sentence<br/>or text selected"] --> B["🔎 reviewed cards<br/>+ live hybrid search"]
+  B --> C["⚖️ local model rates<br/>each passage"]
+  C --> D["📄 check the quote<br/>in the PDF tab"]
+  D --> E["➕ cite at end · after span<br/>· at cursor"]
+  E --> F["💾 save → missing<br/>bib entries added"]
+  F --> A
+  classDef step fill:#eff6ff,stroke:#3b82f6,color:#1e3a8a
+  classDef act fill:#ecfdf5,stroke:#10b981,color:#064e3b
+  class A,B,C,D step
+  class E,F act
 ```
 
-Local models (served by [ollama](https://ollama.com), default `http://127.0.0.1:11434`, configurable):
+The local models run in [ollama](https://ollama.com) (default `http://127.0.0.1:11434`, configurable):
 
 | model | role |
 |---|---|
-| `jevk5:4b-v0.3` | decision model (yes/no judgments from option-letter logprobs); a filter, not a verdict |
-| `qwen3:4b` | claim extraction with a JSON schema |
+| `jevk5:4b-v0.3` | yes/no judgments from option-letter log-probabilities — a filter for ranking, not a verdict |
+| `qwen3:4b` | picks each paper's own claims (by sentence id, so quotes stay literal) |
 | `qwen3-embedding:0.6b` | 1024-d embeddings for the dense index and live search |
 
-The Claude review (stage 8) runs as a Claude Code workflow (`refengine/workflows/review.js`) or as Agent-tool rounds
-with the prompt templates in `refengine/workflows/prompts/`. Skills for Claude Code are in `skills/`.
-
-## Requirements
-
-- [uv](https://docs.astral.sh/uv/) (installs Python 3.12 and the dependencies from `pyproject.toml`)
-- ollama with the three models above for stages 5–7 and live suggestions (the editor works without it, with keyword
-  search only)
-- optional: an OpenAlex API key, a Semantic Scholar key and a contact e-mail in a `.env` file (see `.env.example`);
-  without an OpenAlex key the shared anonymous budget runs out quickly
-- optional: Claude Code for the review stage and the skills; `pdftotext` (poppler) for `verify_quotes.py`
+The Claude review (stage 8) runs as a Claude Code workflow (`refengine/workflows/review.js`) or as agent rounds with
+the prompt templates in `refengine/workflows/prompts/`; a second, skeptical pass challenges every "qualifies". Every
+quote is matched mechanically against the PDF text before it reaches a table. Claude Code skills are in `skills/`.
 
 ## Quick start
 
 ```sh
-git clone <url> citetools && cd citetools
+git clone https://github.com/gabmueller/citetools.git && cd citetools
 uv sync
 cp citetools.example.toml citetools.toml        # gitignored; or keep it elsewhere and set CITETOOLS_CONFIG
 cp .env.example .env                             # optional API keys
 $EDITOR citetools.toml                           # point it at your thesis (see below)
 uv run python citetools_config.py --paths        # check what the tools will use
 cp examples/topics.example.json <your notes>/topics.json   # then write your own topics
+```
 
+<details>
+<summary><b>Run the pipeline</b></summary>
+
+```sh
 cd refengine
 uv run python s1_seed_core.py                    # own papers + thesis bib
 uv run python s1_seed_search.py                  # topic searches (+ --memory-file=seeds.json)
@@ -76,19 +172,41 @@ uv run python drive.py process --minutes 120     # PDFs, text, claims, index (ne
 REFENGINE_CHAPTER=1 uv run python s7_match.py    # shortlist for chapter 1
 REFENGINE_CHAPTER=1 uv run python workflow_args.py --tag ch1final --groups '[[3,4,5],[8,9]]'   # args for the review workflow
 REFENGINE_CHAPTER=1 uv run python s9_report.py ch1final
-
-cd ../citeditor && ./run.sh                      # editor on http://127.0.0.1:8765
-cd ../vscode && npm ci && npm run package        # optional: VS Code extension (.vsix), see vscode/README.md
 ```
 
-See `refengine/README.md`, `skills/refengine/SKILL.md` (stages, options, lessons learned) and
-`citeditor/README.md` / `citeditor/SPEC.md` (editor workflow, data formats).
+Details: `refengine/README.md`, `skills/refengine/SKILL.md` (stages, options, lessons learned).
+</details>
+
+<details>
+<summary><b>Start the editors</b></summary>
+
+```sh
+cd citeditor && ./run.sh                         # browser editor on http://127.0.0.1:8765
+cd vscode && npm ci && npm run install:server    # VS Code extension: build the .vsix and install it
+```
+
+In VS Code set `citeditor.citetoolsDir` (this checkout) and `citeditor.config` (your `citetools.toml`), then reload
+the window and open a chapter. Over Remote-SSH the extension runs next to the server and the PDFs. Details:
+`citeditor/README.md`, `citeditor/SPEC.md`, `vscode/README.md`.
+</details>
+
+## Requirements
+
+- [uv](https://docs.astral.sh/uv/) — installs Python 3.12 and the dependencies from `pyproject.toml`
+- [ollama](https://ollama.com) with the three models above for stages 5–7, live suggestions and ratings (the editors
+  work without it, with keyword and name search only)
+- optional: an OpenAlex API key, a Semantic Scholar key and a contact e-mail in `.env` (see `.env.example`); without an
+  OpenAlex key the shared anonymous budget runs out quickly
+- optional: Claude Code for the review stage and the skills; `pdftotext` (poppler) for `verify_quotes.py`;
+  Node.js for the VS Code extension
 
 ## Pointing it at your thesis
 
-Everything lives in one TOML file, read by both tools: `$CITETOOLS_CONFIG`, else `citetools.toml` in the repository
-root. Relative paths are resolved against the config file's directory. The main keys (all in
-`citetools.example.toml`, with comments):
+Everything lives in one TOML file, read by both tools and the extension: `$CITETOOLS_CONFIG`, else `citetools.toml` in
+the repository root. Relative paths resolve against the config file's directory.
+
+<details>
+<summary><b>Config keys</b> (all in <code>citetools.example.toml</code>, with comments)</summary>
 
 | section | keys |
 |---|---|
@@ -102,13 +220,19 @@ root. Relative paths are resolved against the config file's directory. The main 
 | `[bib_fixes]` | optional per-paper BibTeX corrections (`title_fix`, `theses`, `pages_fix`, `manual`, `field_fix`) |
 
 Environment variables still override single values: `THESIS_DIR` / `CITEDITOR_THESIS`, `REFENGINE_DATA`,
-`REFENGINE_OUT`, `CITEDITOR_DATA`, `REFENGINE_CHAPTER`, `REFENGINE_MAX_CAND`, `OLLAMA_URL`, `CITEDITOR_BIB_OFFLINE`.
+`REFENGINE_OUT`, `CITEDITOR_DATA`, `REFENGINE_CHAPTER`, `REFENGINE_MAX_CAND`, `OLLAMA_URL`, `CITEDITOR_BIB_OFFLINE`,
+`CITEDITOR_BACKUP_EVERY`.
+</details>
 
-Keep content out of this repository: the pool, PDFs, results, topics, seed lists, editor state and the config belong
-in your own notes repository (the default content directories inside this repository are gitignored). Moving an
-existing setup over: `docs/MIGRATION.md`.
+> [!TIP]
+> Keep content out of this repository: the pool, PDFs, results, topics, seed lists, editor state and your config
+> belong in your own notes repository (the default content directories here are gitignored). Moving an existing setup
+> over: [`docs/MIGRATION.md`](docs/MIGRATION.md).
 
 ## Repository layout
+
+<details>
+<summary>Show</summary>
 
 ```
 citetools_config.py        shared config loader (stdlib only)
@@ -119,10 +243,16 @@ citeditor/                 citeditor package, static/ (vendored CodeMirror 5), t
 vscode/                    VS Code extension for citeditor (TypeScript; src/, media/, test/)
 skills/                    Claude Code skills (symlink into .claude/skills/ of your workspace)
 examples/                  made-up topics, seed list and bib-fix files showing the formats
-docs/MIGRATION.md          from an in-repo setup to tool repo + content repo
+docs/                      MIGRATION.md, README images
 ```
+</details>
 
 ## Tests
+
+Everything runs on a synthetic thesis and paper pool, so the tests need none of your data.
+
+<details>
+<summary>Show commands</summary>
 
 ```sh
 uv run pytest                                                   # citeditor tests on a synthetic thesis + pool
@@ -136,10 +266,12 @@ npm run test:webview                                            # suggestions we
 npm test                                                        # VS Code integration suites (downloads VS Code once)
 ```
 
-The extension tests use the same synthetic thesis and pool (`citeditor/tests/synth.py workspace <dir>` builds a
-standalone copy with its own `citetools.toml`).
+`citeditor/tests/synth.py workspace <dir>` builds a standalone copy of the synthetic workspace with its own
+`citetools.toml` (used by the extension tests and for the screenshots above).
+</details>
 
 ## License
 
 No license has been chosen yet. Until one is added, all rights are reserved by the author; ask before reusing the
-code. The vendored CodeMirror 5 files in `citeditor/static/vendor/` are under their own MIT license.
+code. The vendored CodeMirror 5 files in `citeditor/static/vendor/` and pdf.js (bundled into the VS Code extension at
+build time) are under their own licenses (MIT, Apache-2.0).
