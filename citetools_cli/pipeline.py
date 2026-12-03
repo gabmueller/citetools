@@ -238,8 +238,12 @@ def run(project: Project, quick: bool = False, target: int | None = None, claims
         ["--top-papers", "8"] if quick else [])
     for n, ch in chapters.items():
         t1 = time.time()
-        rc, _ = R.script(["s7_match.py"] + flags, env=dict(R.env, REFENGINE_CHAPTER=str(n)))
         f = cfg.refengine_out / "shortlist" / f"ch{n}.json"
+        if no_judge and judged(f):  # never replace a model-judged shortlist by a keyword-only one
+            echo(f"      chapter {n} ({ch.title}): kept the existing shortlist (made with the local judge; "
+                 f"no judge available now)")
+            continue
+        rc, _ = R.script(["s7_match.py"] + flags, env=dict(R.env, REFENGINE_CHAPTER=str(n)))
         try:
             sl = json.loads(f.read_text())
             results[n] = (len(sl), sum(len(s.get("candidates", [])) for s in sl))
@@ -255,6 +259,14 @@ def run(project: Project, quick: bool = False, target: int | None = None, claims
     state["timings"] = timings
     project.write_state(state)
     return {"timings": timings, "matched": results, "ollama": oc}
+
+
+def judged(f: Path) -> bool:
+    """Was this shortlist made with the local judge (any p_support set)?"""
+    try:
+        return any(c.get("p_support") is not None for s in json.loads(f.read_text()) for c in s.get("candidates", []))
+    except (OSError, ValueError):
+        return False
 
 
 def fmt_t(s: float) -> str:
