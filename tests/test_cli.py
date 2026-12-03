@@ -226,7 +226,7 @@ def test_resolve_paths():
 
 def test_key_from_filename():
     assert pdfid.key_from_filename("my paper (1)", set()) == "MyPaper1"
-    assert pdfid.key_from_filename("2019_Müller-thermal", set()) == "Paper2019MullerThermal"
+    assert pdfid.key_from_filename("2019_Schröder-thermal", set()) == "Paper2019SchroderThermal"
     assert pdfid.key_from_filename("x", {"X"}) == "X2"
 
 
