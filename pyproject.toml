@@ -3,6 +3,8 @@ name = "citetools"
 version = "0.1.0"
 description = "refengine (literature pool + citation matching for a LaTeX thesis) and citeditor (local citation editor)"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12,<3.14"
 dependencies = [
     # refengine

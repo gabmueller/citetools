@@ -8,7 +8,7 @@
   <img alt="VS Code extension" src="https://img.shields.io/badge/VS%20Code-extension-007ACC?logo=visualstudiocode&logoColor=white">
   <img alt="local models via ollama" src="https://img.shields.io/badge/models-local%20(ollama)-111827">
   <img alt="Claude Code" src="https://img.shields.io/badge/review-Claude%20Code-D97757">
-  <img alt="no license yet" src="https://img.shields.io/badge/license-not%20chosen%20yet-lightgrey">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-22c55e"></a>
 </p>
 
 **citetools** helps you back every sentence of a LaTeX thesis with the right references. It builds a literature pool
@@ -272,6 +272,5 @@ npm test                                                        # VS Code integr
 
 ## License
 
-No license has been chosen yet. Until one is added, all rights are reserved by the author; ask before reusing the
-code. The vendored CodeMirror 5 files in `citeditor/static/vendor/` and pdf.js (bundled into the VS Code extension at
-build time) are under their own licenses (MIT, Apache-2.0).
+[MIT](LICENSE). Third-party code keeps its own license: the vendored CodeMirror 5 files in `citeditor/static/vendor/`
+(MIT) and pdf.js, bundled into the VS Code extension at build time (Apache-2.0).
