@@ -28,8 +28,19 @@ e2e = ["playwright"]            # citeditor browser tests (also run: uv run play
 [dependency-groups]
 dev = ["pytest"]
 
+[project.scripts]
+citetools = "citetools_cli.main:main"     # uv run citetools start <folder>
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["citetools_cli"]
+only-include = ["citetools_cli", "citetools_config.py"]
+
 [tool.uv]
-package = false
+package = true
 
 [tool.pytest.ini_options]
-testpaths = ["citeditor/tests"]
+testpaths = ["citeditor/tests", "tests"]

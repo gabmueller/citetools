@@ -116,7 +116,7 @@ wheels = [
 [[package]]
 name = "citetools"
 version = "0.1.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "bibtexparser" },
     { name = "fastapi" },
